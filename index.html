@@ -6876,6 +6876,7 @@ body.dark-mode { --c-gramatica-bg:#0a1929; }
   <div class="em-card-scissors">✂ - - - - - - - - - - - - - - - - - -</div>
 </div>
 
+<script src="felt-pictograms.js"></script>
 <script>
 /* ══════════════════════════════════════════════════════
    VARIABLES GLOBALES — declaradas primero para evitar TDZ
@@ -7864,6 +7865,16 @@ function _loadSymbolsPersisted() {
   } catch(e) { /* ignorar si está corrupto */ }
 }
 _loadSymbolsPersisted();
+// Mantener las fotos personales; usar fieltro para las palabras de la colección.
+symbols.forEach(sym => { if (!sym.photo && !sym.video) sym.photo = HadrionPictograms.imageFor(sym.label); });
+const feltCategoryCAP = { basicas:'action', saludos:'social', comidas:'food2', sentimientos:'emotion', rutinas:'action', jerga_uruguaya:'social', personas:'pronoun', acciones:'action', preguntas:'question', necesidades:'health' };
+nextId = Math.max(nextId, ...symbols.map(sym => Number(sym.id) + 1));
+HadrionPictograms.catalog.forEach(item => {
+  if (!symbols.some(sym => HadrionPictograms.normalize(sym.label) === HadrionPictograms.normalize(item.label))) {
+    symbols.push({ id:nextId++, label:item.label.toLowerCase(), emoji:'', photo:HadrionPictograms.imageFor(item.label), cat:feltCategoryCAP[item.category] || 'thing' });
+  }
+});
+
 
 const CAT_CLASS = {
   pronoun:'cc-pronoun', action:'cc-action', describe:'cc-describe',
@@ -20396,8 +20407,14 @@ async function cargarPictogramasSupabase() {
       const cat = p.categoria || 'thing';
       const label = (p.etiqueta || '').toLowerCase();
       const emoji = p.emoji || '🔵';
-      if (!symbols.find(function(s) { return s.label === label && s.cat === cat; })) {
-        symbols.push({ id: nextId++, label: label, emoji: emoji, cat: cat });
+      const matches = symbols.filter(s => HadrionPictograms.normalize(s.label) === HadrionPictograms.normalize(label));
+      if (matches.length) {
+        matches.forEach(sym => {
+          const collectionImage = HadrionPictograms.imageFor(sym.label);
+          if ((!sym.photo || sym.photo === collectionImage) && !sym.video && p.foto) { sym.photo = p.foto; added++; }
+        });
+      } else {
+        symbols.push({ id: nextId++, label, emoji, cat, photo: p.foto || HadrionPictograms.imageFor(label) });
         added++;
       }
     });
