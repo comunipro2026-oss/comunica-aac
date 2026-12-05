@@ -32,3 +32,72 @@ for(const item of felt.catalog) {
   assert.ok(matches.every(p=>felt.imageOf(p)), item.label+' no tiene imagen');
 }
 console.log('✓ Fieltro: 92 imágenes originales, cobertura del vocabulario, tildes, fotos personales y HTML seguros.');
+
+// Regression: old saved phrases, suggestions and logs must keep their word images.
+for (const [label, id] of Object.entries({'adiós':'chau','no gusta':'nomegusta','ver':'mirar','asustado':'miedo','tengo hambre':'hambre','con calor':'calor'})) {
+  assert.ok(felt.imageFor(label).endsWith('/'+id+'.jpg'), label);
+}
+assert.equal(felt.imageFor('silla'), null, 'Do not substitute an unrelated image for missing artwork');
+assert.ok(felt.imageOf({l:'agua',e:'💧'}).endsWith('/agua.jpg'));
+assert.ok(felt.visual({l:'agua',e:'💧'}).includes('<img '));
+assert.ok(felt.visual({l:'silla',e:'🪑'}).includes('🪑'));
+class Element {
+  constructor() { this.children=[]; this.style={}; this.classList={add(){},remove(){}}; this.innerHTML=''; }
+  appendChild(child) { this.children.push(child); }
+}
+const elements = new Map();
+context.document.createElement = () => new Element();
+context.document.getElementById = id => {
+  if(!elements.has(id)) elements.set(id,new Element());
+  return elements.get(id);
+};
+const storage = new Map();
+context.localStorage = { getItem:key=>storage.get(key)||null, setItem:(key,value)=>storage.set(key,value) };
+context.toast = () => {};
+function loadFunction(name) {
+  const start=source.indexOf('function '+name+'(');
+  assert.ok(start>=0,name);
+  let end=source.indexOf('\n}',start);
+  while(end>=0) {
+    const candidate=source.slice(start,end+2);
+    try { new vm.Script(candidate); vm.runInContext(candidate,context); return; }
+    catch(error) { if(!(error instanceof SyntaxError)) throw error; }
+    end=source.indexOf('\n}',end+2);
+  }
+  throw Error('Cannot extract '+name);
+}
+for(const name of ['_escHtml','phraseBuildCard','_logFrase','_renderLogPanel','_logAgregarFrases','ppmUpdatePreview','_actCutItemHTML','antPmAgregar']) loadFunction(name);
+context.savedPhrases=[];
+context._sesionLog=[];
+context._lastLogFraseTexto='';
+context._lastLogFraseAt=0;
+const oldPhrase=[{label:'quiero',emoji:'🙏',photo:null},{label:'agua',emoji:'💧',photo:null}];
+const card=context.phraseBuildCard('Quiero agua',oldPhrase,true,1);
+const pictures=card.children.find(el=>el.className==='ph-pictograms').children;
+assert.equal(pictures.length,2);
+assert.ok(pictures[0].innerHTML.includes('/quiero.jpg'));
+assert.ok(pictures[1].innerHTML.includes('/agua.jpg'));
+assert.ok(pictures[1].innerHTML.includes('agua</span>'),'Keep the label under the picture');
+const custom=context.phraseBuildCard('agua',[{label:'agua',photo:'https://example.test/custom.jpg'}],true,2);
+assert.ok(custom.children[1].children[0].innerHTML.includes('custom.jpg'));
+context._logFrase('Quiero agua',oldPhrase);
+assert.ok(elements.get('_log_panel_list').innerHTML.includes('/agua.jpg'));
+context._logAgregarFrases(0);
+const persisted=JSON.parse(storage.get('comunicap_phrases'));
+assert.ok(persisted[0].symbols[1].photo.endsWith('/agua.jpg'),'Save history in the real saved-phrase schema');
+context._ppText='Quiero agua';context._ppSyms=oldPhrase;context._ppmSize='md';
+context.ppmUpdatePreview();
+assert.ok(elements.get('ppm-preview-inner').innerHTML.includes('/agua.jpg'));
+context.actPicSizeCm=4;
+assert.ok(context._actCutItemHTML('💧','AGUA').includes('/agua.jpg'));
+vm.runInContext("symbols=[{label:'agua',photo:'https://example.test/personal.jpg'}]",context);context._antPmPictos=[];
+context.antPmRenderStrip=()=>{};context.navigator={};
+context.antPmAgregar('💧','agua');
+assert.equal(context._antPmPictos[0].photo,'https://example.test/personal.jpg');
+// Compile each actual inline script, including late overrides.
+let scriptCount=0;
+for(const match of source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
+  if(!match[1].trim()) continue;
+  new vm.Script(match[1]); scriptCount++;
+}
+console.log('✓ Old/suggested phrases, personal photos, history, printing, anticipation and '+scriptCount+' inline scripts.');

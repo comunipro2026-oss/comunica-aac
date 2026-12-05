@@ -8199,8 +8199,8 @@ function renderOutput() {
     outputQueue.forEach((sym, i) => {
       const ch = document.createElement('div');
       ch.className = 'out-chip';
-      const vis = sym.photo
-        ? `<img class="chip-img" src="${sym.photo}">`
+      const vis = HadrionPictograms.imageOf(sym)
+        ? `<img class="chip-img" src="${_escHtml(HadrionPictograms.imageOf(sym))}">`
         : `<span class="chip-em">${sym.emoji}</span>`;
       ch.innerHTML = `${vis}<span class="chip-lbl">${_escHtml(sym.label)}</span>`;
       ch.title = 'Toca para eliminar';
@@ -8382,7 +8382,7 @@ function _logFrase(texto, syms) {
   if (texto === _lastLogFraseTexto && (now - _lastLogFraseAt) < 1500) return;
   _lastLogFraseAt = now;
   _lastLogFraseTexto = texto;
-  _sesionLog.unshift({ texto, syms: syms.map(s=>({label:s.label,emoji:s.emoji||'💬'})), hora: new Date().toLocaleTimeString('es-UY',{hour:'2-digit',minute:'2-digit'}) });
+  _sesionLog.unshift({ texto, syms: syms.map(s=>({label:s.label,emoji:s.emoji||'💬',photo:HadrionPictograms.imageOf(s)})), hora: new Date().toLocaleTimeString('es-UY',{hour:'2-digit',minute:'2-digit'}) });
   if(_sesionLog.length > 50) _sesionLog.pop();
   _renderLogPanel();
 }
@@ -8397,7 +8397,7 @@ function _renderLogPanel() {
       <div style="color:#60a5fa;font-size:11px;font-weight:700;white-space:nowrap;padding-top:2px;">${entry.hora}</div>
       <div style="flex:1;">
         <div style="font-size:13px;font-weight:800;color:#f1f5f9;margin-bottom:3px;">${entry.texto}</div>
-        <div style="display:flex;gap:4px;flex-wrap:wrap;">${entry.syms.map(s=>`<span style="font-size:16px;" title="${s.label}">${s.emoji}</span>`).join('')}</div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;">${entry.syms.map(s=>HadrionPictograms.visual(s,28)).join('')}</div>
       </div>
       <button onclick="_logRepetir(${i})" style="background:#3a86ff;color:white;border:none;border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer;" title="Repetir">🔊</button>
       <button onclick="_logAgregarFrases(${i})" style="background:#06d6a0;color:#0a0f1e;border:none;border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer;" title="Guardar como frase">💾</button>
@@ -8429,8 +8429,8 @@ function _logAgregarFrases(i) {
   if(typeof savedPhrases !== 'undefined') {
     const cats = typeof phraseCats !== 'undefined' ? phraseCats : [];
     const catId = cats.length ? cats[0].id : 'general';
-    savedPhrases.unshift({ id:'ph_'+Date.now(), text:entry.texto, cat:catId, date:Date.now(), syms:entry.syms.map(s=>({label:s.label,emoji:s.emoji,photo:null})) });
-    if(typeof _savePhrases==='function') _savePhrases();
+    savedPhrases.unshift({ id:'ph_'+Date.now(), text:entry.texto, cat:catId, date:Date.now(), symbols:entry.syms.map(s=>({label:s.label,emoji:s.emoji,photo:HadrionPictograms.imageOf(s)})) });
+    try { localStorage.setItem('comunicap_phrases', JSON.stringify(savedPhrases)); } catch(e) {}
     toast('💾 Frase guardada');
   }
 }
@@ -8543,8 +8543,8 @@ function kbdConvertToPictos(text) {
   matched.forEach(sym => {
     const chip = document.createElement('div');
     chip.className = 'kbd-pic-chip';
-    const vis = sym.photo
-      ? `<img class="kpc-em" src="${sym.photo}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;">`
+    const vis = HadrionPictograms.imageOf(sym)
+      ? `<img class="kpc-em" src="${_escHtml(HadrionPictograms.imageOf(sym))}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;">`
       : `<span class="kpc-em">${sym.emoji}</span>`;
     chip.innerHTML = vis + `<span class="kpc-lbl">${_escHtml(sym.label)}</span>`;
     strip.appendChild(chip);
@@ -9772,7 +9772,7 @@ function ofLoadItem() {
     item.words.forEach(w => {
       const c = document.createElement('div');
       c.className = 'of-card of-static';
-      c.innerHTML = `<span class="of-em">${w.e}</span><span class="of-lbl">${w.l}</span>`;
+      c.innerHTML = `<span class="of-em">${HadrionPictograms.visual(w,40)}</span><span class="of-lbl">${w.l}</span>`;
       cardsWrap.appendChild(c);
     });
   } else {
@@ -9804,7 +9804,7 @@ function ofRenderPlay() {
     const c = document.createElement('div');
     if (s) {
       c.className = 'of-card';
-      c.innerHTML = `<span class="of-em">${s.e}</span><span class="of-lbl">${s.l}</span>`;
+      c.innerHTML = `<span class="of-em">${HadrionPictograms.visual(s,40)}</span><span class="of-lbl">${s.l}</span>`;
       c.onclick = () => ofUnplace(i);
     } else {
       c.className = 'of-card of-slot-empty';
@@ -9819,7 +9819,7 @@ function ofRenderPlay() {
     if (w.used) return;
     const c = document.createElement('div');
     c.className = 'of-card';
-    c.innerHTML = `<span class="of-em">${w.e}</span><span class="of-lbl">${w.l}</span>`;
+    c.innerHTML = `<span class="of-em">${HadrionPictograms.visual(w,40)}</span><span class="of-lbl">${w.l}</span>`;
     c.onclick = () => ofPlace(w.key);
     poolWrap.appendChild(c);
   });
@@ -10007,7 +10007,7 @@ function rutinasRenderHome() {
             <div style="font-size:14px;font-weight:800;color:var(--brand-dark);">⭐ ${m}</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            ${r.pasos.map(p => `<span style="font-size:22px;">${p.emoji}</span>`).join('')}
+            ${r.pasos.map(p => `${HadrionPictograms.visual(p,30)}`).join('')}
           </div>
           <div style="display:flex;gap:8px;">
             <button class="home-submenu-item" style="flex:1;background:var(--c-action-bg);border:2px solid var(--c-action);" onclick="rutinasJugar('${r.id}')">▶️ Empezar</button>
@@ -10044,7 +10044,7 @@ function rutinasAbrirConstructor() {
   const banco = document.getElementById('rutina-banco');
   banco.innerHTML = RUTINAS_BANCO.map((p, i) => `
     <button onclick="rutinasAgregarPaso(${i})" style="background:var(--surface);border:2px solid var(--border);border-radius:var(--radius-md);padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;">
-      <span style="font-size:28px;">${p.emoji}</span>
+      ${HadrionPictograms.visual(p,36)}
       <span style="font-size:10px;font-weight:700;color:var(--text2);text-align:center;">${p.label}</span>
     </button>
   `).join('');
@@ -10071,7 +10071,7 @@ function rutinasRenderPasosElegidos() {
   }
   el.innerHTML = _rutinaBuilderPasos.map((p, i) => `
     <button onclick="rutinasQuitarPaso(${i})" title="Tocar para quitar" style="background:var(--surface);border:2px solid var(--c-time);border-radius:var(--radius-sm);padding:6px 8px;display:flex;align-items:center;gap:4px;">
-      <span style="font-size:20px;">${p.emoji}</span><span style="font-size:11px;font-weight:700;">${i+1}</span>
+      ${HadrionPictograms.visual(p,28)}<span style="font-size:11px;font-weight:700;">${i+1}</span>
     </button>
   `).join('');
 }
@@ -10126,7 +10126,7 @@ function rutinasJugar(id) {
       const done = !!tildado[i];
       return `
         <button onclick="rutinasTildar('${id}', ${i})" style="display:flex;align-items:center;gap:12px;padding:14px;border-radius:var(--radius-lg);border:2px solid ${done ? 'var(--c-action)' : 'var(--border)'};background:${done ? 'var(--c-action-bg)' : 'var(--surface)'};text-align:left;">
-          <span style="font-size:30px;">${p.emoji}</span>
+          ${HadrionPictograms.visual(p,38)}
           <span style="font-weight:800;font-size:15px;flex:1;">${_escHtml(p.label)}</span>
           <span style="font-size:24px;">${done ? '✅' : '⬜'}</span>
         </button>
@@ -11332,8 +11332,8 @@ function builderRenderStrip() {
   builderQueue.forEach((sym, i) => {
     const chip = document.createElement('div');
     chip.className = 'bld-chip';
-    const vis = sym.photo
-      ? `<img class="bc-img" src="${sym.photo}">`
+    const vis = HadrionPictograms.imageOf(sym)
+      ? `<img class="bc-img" src="${_escHtml(HadrionPictograms.imageOf(sym))}">`
       : `<span class="bc-em">${sym.emoji}</span>`;
     chip.innerHTML = vis + `<span class="bc-lbl">${_escHtml(sym.label)}</span><span class="bc-del" onclick="builderRemove(${i})">✕</span>`;
     strip.appendChild(chip);
@@ -11555,8 +11555,8 @@ function ppmRenderPictos() {
   _ppSyms.forEach((s, i) => {
     const div = document.createElement('div');
     div.className = 'ppm-pic';
-    const vis = s.photo
-      ? `<img src="${s.photo}" style="width:32px;height:32px;object-fit:cover;border-radius:6px;">`
+    const vis = HadrionPictograms.imageOf(s)
+      ? `<img src="${_escHtml(HadrionPictograms.imageOf(s))}" style="width:32px;height:32px;object-fit:cover;border-radius:6px;">`
       : `<span class="ppm-em">${s.emoji}</span>`;
     div.innerHTML = `
       <div class="ppm-del" onclick="ppmRemovePic(${i})">✕</div>
@@ -11580,8 +11580,8 @@ function ppmUpdatePreview() {
   const text = _ppText || '';
 
   const cells = _ppSyms.map(s => {
-    const vis = s.photo
-      ? `<img src="${s.photo}" style="width:${sz.em+16}px;height:${sz.em+16}px;object-fit:cover;border-radius:8px;">`
+    const vis = HadrionPictograms.imageOf(s)
+      ? `<img src="${_escHtml(HadrionPictograms.imageOf(s))}" style="width:${sz.em+16}px;height:${sz.em+16}px;object-fit:cover;border-radius:8px;">`
       : `<span style="font-size:${sz.em}px;line-height:1;">${s.emoji}</span>`;
     return `<div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;border:2px solid #c0d0f0;border-radius:10px;background:#f0f4ff;min-width:${sz.cell-10}px;max-width:${sz.cell}px;">
       ${vis}
@@ -11610,8 +11610,8 @@ function executePhraseprint() {
   const orient = _ppmLayout === 'landscape' ? 'landscape' : 'portrait';
 
   const cells = _ppSyms.map(s => {
-    const vis = s.photo
-      ? `<img src="${s.photo}" style="width:${sz.em+20}px;height:${sz.em+20}px;object-fit:cover;border-radius:10px;">`
+    const vis = HadrionPictograms.imageOf(s)
+      ? `<img src="${_escHtml(HadrionPictograms.imageOf(s))}" style="width:${sz.em+20}px;height:${sz.em+20}px;object-fit:cover;border-radius:10px;">`
       : `<span style="font-size:${sz.em}px;line-height:1;">${s.emoji}</span>`;
     return `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border:2.5px solid #c0d0f0;border-radius:12px;background:#f0f4ff;min-width:${sz.cell-14}px;max-width:${sz.cell}px;">
       ${vis}
@@ -12057,7 +12057,7 @@ const FREQUENT_PHRASES = {
     {text:'Quiero escribir', syms:[{e:'🙏',l:'quiero'},{e:'✏️',l:'escribir'}]},
     {text:'No sé la respuesta', syms:[{e:'❌',l:'no'},{e:'🤷',l:'sé'}]},
     {text:'Tengo una pregunta', syms:[{e:'❓',l:'pregunta'},{e:'🙋',l:'yo'}]},
-    {text:'Quiero descansar', syms:[{e:'🙏',l:'quiero'},{e:'⏳',l:'esperar'}]},
+    {text:'Quiero descansar', syms:[{e:'🙏',l:'quiero'},{e:'😌',l:'descansar'}]},
     {text:'Necesito ayuda con esto', syms:[{e:'❗',l:'necesito'},{e:'🤲',l:'ayudar'}]},
     {text:'Terminé mi tarea', syms:[{e:'✅',l:'listo'}]},
     {text:'¿Puedo salir?', syms:[{e:'❓',l:'puedo'},{e:'🚶',l:'salir'}]},
@@ -12075,7 +12075,7 @@ const FREQUENT_PHRASES = {
   ]},
   actividades: {label:'🎮 Actividades', phrases:[
     {text:'Quiero jugar', syms:[{e:'🙏',l:'quiero'},{e:'🎮',l:'jugar'}]},
-    {text:'Quiero ver la tele', syms:[{e:'🙏',l:'quiero'},{e:'👀',l:'ver'}]},
+    {text:'Quiero ver la tele', syms:[{e:'🙏',l:'quiero'},{e:'👀',l:'ver'},{e:'📺',l:'tele'}]},
     {text:'Quiero música', syms:[{e:'🙏',l:'quiero'},{e:'🎵',l:'música'}]},
     {text:'Quiero salir al parque', syms:[{e:'🙏',l:'quiero'},{e:'🌳',l:'parque'}]},
     {text:'Vamos a la escuela', syms:[{e:'🚶',l:'ir'},{e:'🏫',l:'escuela'}]},
@@ -12155,7 +12155,7 @@ function phrasesRenderList() {
       return;
     }
     savedPhrases.forEach(ph => {
-      const card = phraseBuildCard(ph.text, ph.symbols, true, ph.id);
+      const card = phraseBuildCard(ph.text, ph.symbols || ph.syms || [], true, ph.id);
       list.appendChild(card);
     });
     return;
@@ -12168,7 +12168,7 @@ function phrasesRenderList() {
   hint.textContent = '💡 Tocá una frase para escucharla · 💾 para guardarla en Mis Frases';
   list.appendChild(hint);
   cat.phrases.forEach(ph => {
-    const syms = ph.syms.map(s => ({label:s.l, emoji:s.e, photo:null}));
+    const syms = ph.syms.map(s => ({label:s.l, emoji:s.e, photo:HadrionPictograms.imageOf(s)}));
     const card = phraseBuildCard(ph.text, syms, false, null);
     list.appendChild(card);
   });
@@ -12194,11 +12194,7 @@ function phraseBuildCard(text, syms, isSaved, id) {
   syms.slice(0, 10).forEach(s => {
     const pic = document.createElement('div');
     pic.className = 'ph-pic';
-    if(s.photo) {
-      pic.innerHTML = `<img src="${s.photo}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">`;
-    } else {
-      pic.innerHTML = `<span>${_escHtml(s.emoji)}</span><span class="pp-lbl">${_escHtml(s.label)}</span>`;
-    }
+    pic.innerHTML = HadrionPictograms.visual(s,38) + `<span class="pp-lbl">${_escHtml(s.label)}</span>`;
     picWrap.appendChild(pic);
   });
   if(syms.length > 10) {
@@ -12317,12 +12313,11 @@ function openPrintAllPhrasesModal() {
       <input type="checkbox" id="pac-chk-${i}" checked style="width:18px;height:18px;accent-color:#6a5acd;cursor:pointer;flex-shrink:0;">
       <div style="flex:1;">
         <div style="font-size:13px;font-weight:800;color:#1a1a2e;">${ph.text || ph.name || ''}</div>
-        <div style="font-size:10px;color:#888;font-weight:700;">${(ph.symbols||[]).length} pictograma${(ph.symbols||[]).length!==1?'s':''}</div>
+        <div style="font-size:10px;color:#888;font-weight:700;">${(ph.symbols||ph.syms||[]).length} pictograma${(ph.symbols||ph.syms||[]).length!==1?'s':''}</div>
       </div>
       <div style="display:flex;gap:3px;flex-wrap:wrap;max-width:90px;">
-        ${(ph.symbols||[]).slice(0,5).map(s=>s.photo?`<img src="${s.photo}" style="width:20px;height:20px;object-fit:cover;border-radius:4px;">`:
-          `<span style="font-size:16px;">${s.emoji}</span>`).join('')}
-        ${(ph.symbols||[]).length>5?`<span style="font-size:10px;color:#888;font-weight:900">+${(ph.symbols||[]).length-5}</span>`:''}
+        ${(ph.symbols||ph.syms||[]).slice(0,5).map(s=>HadrionPictograms.visual(s,20)).join('')}
+        ${(ph.symbols||ph.syms||[]).length>5?`<span style="font-size:10px;color:#888;font-weight:900">+${(ph.symbols||ph.syms||[]).length-5}</span>`:''}
       </div>
     </label>`).join('');
 
@@ -12416,9 +12411,9 @@ function executePrintAllPhrases() {
 
   // Construir bloque HTML de cada frase
   function buildPhraseBlock(ph, compact) {
-    const cells = (ph.symbols||[]).map(s => {
-      const vis = s.photo
-        ? `<img src="${s.photo}" style="width:${sz.em+20}px;height:${sz.em+20}px;object-fit:cover;border-radius:10px;">`
+    const cells = (ph.symbols||ph.syms||[]).map(s => {
+      const vis = HadrionPictograms.imageOf(s)
+        ? `<img src="${_escHtml(HadrionPictograms.imageOf(s))}" style="width:${sz.em+20}px;height:${sz.em+20}px;object-fit:cover;border-radius:10px;">`
         : `<span style="font-size:${sz.em}px;line-height:1">${s.emoji}</span>`;
       return `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:${compact?'6px 5px':'10px 8px'};border:2.5px solid #c0d0f0;border-radius:12px;background:#f0f4ff;min-width:${sz.cell-14}px;max-width:${sz.cell}px;">
         ${vis}
@@ -12641,8 +12636,8 @@ function pbRender() {
   pbCells.forEach((cell, i) => {
     const div = document.createElement('div');
     div.className = `pb-cell pb-cat-${cell.cat}`;
-    const vis = cell.photo
-      ? `<img class="pc-img" src="${cell.photo}">`
+    const vis = HadrionPictograms.imageOf(cell)
+      ? `<img class="pc-img" src="${_escHtml(HadrionPictograms.imageOf(cell))}">`
       : `<span class="pc-em">${cell.emoji}</span>`;
     div.innerHTML = vis +
       `<span class="pc-lbl">${cell.label}</span>` +
@@ -15095,8 +15090,8 @@ function pmRenderPictoGrid(catKey) {
     const isSelected = pmSelectedPictoIds[catKey].has(sym.id);
     const cell = document.createElement('div');
     cell.style.cssText = `display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;border-radius:10px;border:2px solid ${isSelected ? '#3a86ff' : '#e0e4f0'};background:${isSelected ? '#dbeafe' : '#f8f9ff'};cursor:pointer;min-width:60px;max-width:70px;transition:all .12s;`;
-    const vis = sym.photo
-      ? `<img src="${sym.photo}" style="width:36px;height:36px;object-fit:cover;border-radius:6px;">`
+    const vis = HadrionPictograms.imageOf(sym)
+      ? `<img src="${_escHtml(HadrionPictograms.imageOf(sym))}" style="width:36px;height:36px;object-fit:cover;border-radius:6px;">`
       : `<span style="font-size:26px;line-height:1">${sym.emoji}</span>`;
     cell.innerHTML = `${vis}<span style="font-size:10px;font-weight:800;color:${isSelected ? '#1d4ed8' : '#555'};text-align:center;word-break:break-word;max-width:66px;">${_escHtml(sym.label)}</span>`;
     cell.onclick = () => {
@@ -15388,8 +15383,8 @@ function _buildPrintboardHTML(dims, orient, autoPrint) {
 
   const title = pbTitle || 'MI TABLERO DE COMUNICACIÓN';
   const gridHTML = pbCells.map(cell => {
-    const vis = cell.photo
-      ? `<img class="pc-img" src="${cell.photo}">`
+    const vis = HadrionPictograms.imageOf(cell)
+      ? `<img class="pc-img" src="${_escHtml(HadrionPictograms.imageOf(cell))}">`
       : `<span class="pc-em">${cell.emoji}</span>`;
     return `<div class="pb-cell pb-cat-${cell.cat}">${vis}<span class="pc-lbl">${_escHtml(cell.label)}</span></div>`;
   }).join('');
@@ -15438,8 +15433,8 @@ function _buildBoardHTML(dims, orient, autoPrint) {
     const sym = symbols.find(s=>s.id===id);
     if(!sym) return;
     const cc  = CAT_COLORS[sym.cat] || {bg:'#f8f8f8', border:'#bbb'};
-    const vis = sym.photo
-      ? `<img src="${sym.photo}" style="width:${sz*0.6}cm;height:${sz*0.6}cm;object-fit:cover;border-radius:6px;margin-bottom:4px;">`
+    const vis = HadrionPictograms.imageOf(sym)
+      ? `<img src="${_escHtml(HadrionPictograms.imageOf(sym))}" style="width:${sz*0.6}cm;height:${sz*0.6}cm;object-fit:cover;border-radius:6px;margin-bottom:4px;">`
       : `<span style="font-size:${emPx}px;line-height:1;margin-bottom:4px;">${sym.emoji||''}</span>`;
     cardsHTML += `<div style="background:${cc.bg};border:2.5px solid ${cc.border};border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7px 4px 6px;width:${sz}cm;height:${sz}cm;box-sizing:border-box;page-break-inside:avoid;">${vis}<span style="font-size:${lblPx}px;font-weight:900;text-align:center;text-transform:uppercase;letter-spacing:.3px;line-height:1.2;word-break:break-word;max-width:100%;">${sym.label||''}</span></div>`;
   });
@@ -15495,8 +15490,8 @@ function _buildCatBoardHTML(dims, orient, autoPrint) {
     if(!catSyms.length) return;
     let cardsHTML = '';
     catSyms.forEach(sym => {
-      const vis = sym.photo
-        ? `<img src="${sym.photo}" style="width:${sz*0.6}cm;height:${sz*0.6}cm;object-fit:cover;border-radius:6px;margin-bottom:4px;">`
+      const vis = HadrionPictograms.imageOf(sym)
+        ? `<img src="${_escHtml(HadrionPictograms.imageOf(sym))}" style="width:${sz*0.6}cm;height:${sz*0.6}cm;object-fit:cover;border-radius:6px;margin-bottom:4px;">`
         : `<span style="font-size:${emPx}px;line-height:1;margin-bottom:4px;">${sym.emoji||''}</span>`;
       cardsHTML += `<div style="background:${cc.bg};border:2.5px solid ${cc.border};border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7px 4px 6px;width:${sz}cm;height:${sz}cm;box-sizing:border-box;page-break-inside:avoid;">${vis}<span style="font-size:${lblPx}px;font-weight:900;text-align:center;text-transform:uppercase;letter-spacing:.3px;line-height:1.2;word-break:break-word;max-width:100%;">${sym.label||''}</span></div>`;
     });
@@ -17469,8 +17464,8 @@ function _renderPhrasesSearch() {
   found.forEach(ph => {
     const card = document.createElement('div');
     card.className = 'ph-card' + (ph.pinned ? ' ph-saved-card' : '');
-    const picsHTML = (ph.symbols || []).map(s =>
-      '<div class="ph-pic">' + (s.photo ? '<img src="' + s.photo + '" style="width:38px;height:38px;object-fit:cover;border-radius:6px;">' : '<span style="font-size:22px">' + _escHtml(s.emoji || '') + '</span>') + '<span class="pp-lbl">' + _escHtml(s.label || '') + '</span></div>'
+    const picsHTML = (ph.symbols || ph.syms || []).map(s =>
+      '<div class="ph-pic">' + HadrionPictograms.visual(s,38) + '<span class="pp-lbl">' + _escHtml(s.label || '') + '</span></div>'
     ).join('');
     const badges = (ph.pinned ? '<span style="background:#ffd166;color:#5c3d00;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:900;margin-right:4px;">📌 FIJADA</span>' : '') +
       (ph.userCat && ph.userCat !== 'General' ? '<span style="background:var(--brand-light);color:var(--brand-dark);padding:2px 8px;border-radius:10px;font-size:10px;font-weight:800;">🏷️ ' + _escHtml(ph.userCat) + '</span>' : '');
@@ -17667,7 +17662,7 @@ function _actCutItemHTML(emoji, label) {
   const emPx  = Math.round(sz * 8);
   const lblPx = Math.max(8, Math.round(sz * 2.3));
   return `<div class="cut-item" style="width:${sz}cm;height:${sz}cm;display:flex;flex-direction:column;align-items:center;justify-content:center;">
-    <span style="font-size:${emPx}px;line-height:1;">${emoji}</span>
+    ${HadrionPictograms.visual({label,emoji},emPx+12)}
     <span style="font-size:${lblPx}px;">${label}</span>
   </div>`;
 }
@@ -17679,7 +17674,7 @@ function _actCatCutItem(emoji, label, color, bg) {
   const emPx  = Math.round(sz * 7);
   const lblPx = Math.max(8, Math.round(sz * 2.2));
   return `<div style="width:${sz}cm;height:${sz}cm;box-sizing:border-box;border:2px solid ${color}44;border-radius:10px;padding:2mm;background:${bg};text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;page-break-inside:avoid;">
-    <div style="font-size:${emPx}px;line-height:1;">${emoji}</div>
+    ${HadrionPictograms.visual({label,emoji},emPx+12)}
     <span style="display:block;font-size:${lblPx}px;font-weight:900;color:${color};margin-top:4px;word-break:break-word;">${label}</span>
   </div>`;
 }
@@ -19501,7 +19496,7 @@ function _antRenderTablero() {
       <button class="ant-act-del" onclick="event.stopPropagation();_antToggleDone('${perfil.id}','${_antDiaActivo}','${a.id}')" style="bottom:-6px;right:-6px;top:auto;background:${a.done?'#06d6a0':'rgba(255,255,255,.12)'};color:${a.done?'#0a0f1e':'#94a3b8'};border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:12px;" title="Marcar completada">✓</button>
       <span class="ant-act-emoji">${a.emoji}</span>
       <div class="ant-act-label">${a.texto}</div>
-      ${a.pictos && a.pictos.length ? `<div class="ant-picto-strip">${a.pictos.map(p=>`<div class="ant-picto-mini"><span class="ant-picto-mini-em">${p.emoji}</span><span class="ant-picto-mini-lbl">${p.label}</span></div>`).join('')}</div>` : ''}
+      ${a.pictos && a.pictos.length ? `<div class="ant-picto-strip">${a.pictos.map(p=>`<div class="ant-picto-mini">${HadrionPictograms.visual(p,28)}<span class="ant-picto-mini-lbl">${p.label}</span></div>`).join('')}</div>` : ''}
       <div style="font-size:9px;color:#7c3aed;font-weight:900;margin-top:4px;">🔊 TOCÁ PARA ESCUCHAR</div>
       ${a.done ? '<div style="font-size:10px;color:#06d6a0;font-weight:900;margin-top:2px;">✅ LISTO</div>' : ''}
     </div>
@@ -20693,7 +20688,7 @@ function antPmRenderStrip() {
   strip.innerHTML = _antPmPictos.map((p, i) => `
     <div class="ant-pm-chip">
       <button class="del" onclick="antPmRemove(${i})">✕</button>
-      <span class="ant-pm-chip-em">${p.emoji}</span>
+      ${HadrionPictograms.visual(p,36)}
       <span class="ant-pm-chip-lbl">${p.label}</span>
     </div>
   `).join('');
@@ -20751,7 +20746,7 @@ function antPmRenderGrid(query) {
 
   grid.innerHTML = filtered.map(s => `
     <div class="ant-pm-picto" onclick="antPmAgregar('${s.emoji || s.em}','${(s.label||'').replace(/'/g,"\\'")}')">
-      <span class="ant-pm-picto-em">${s.emoji || s.em}</span>
+      ${HadrionPictograms.visual(s,42)}
       <span class="ant-pm-picto-lbl">${s.label || ''}</span>
     </div>
   `).join('');
@@ -20762,7 +20757,8 @@ function antPmFilter(q) {
 }
 
 function antPmAgregar(emoji, label) {
-  _antPmPictos.push({ emoji, label });
+  const original = symbols.find(s => s.label === label);
+  _antPmPictos.push({ emoji, label, photo:HadrionPictograms.imageOf(original || {label}) });
   antPmRenderStrip();
   // Feedback háptico
   if (navigator.vibrate) navigator.vibrate(30);
@@ -21025,14 +21021,14 @@ function gmConvertirTexto(texto){
   _gmPictos=[];
   palabras.forEach(pal=>{
     const sym=syms.find(s=>_gmNorm(s.label)===pal)||syms.find(s=>_gmNorm(s.label).includes(pal)||pal.includes(_gmNorm(s.label)));
-    if(sym){_gmPictos.push({emoji:sym.emoji||sym.em||'💬',label:sym.label});}
+    if(sym){_gmPictos.push({emoji:sym.emoji||sym.em||'💬',label:sym.label,photo:HadrionPictograms.imageOf(sym)});}
     else{const e=(typeof _antGetEmoji==='function')?_antGetEmoji(pal):'💬';_gmPictos.push({emoji:e,label:pal});}
   });
   document.getElementById('gmTextoDetectado').textContent='"'+texto+'"';
   document.getElementById('gmInterim').textContent='';
   document.getElementById('gmPictoStrip').innerHTML=_gmPictos.map(p=>`
     <div style="display:flex;flex-direction:column;align-items:center;background:rgba(255,255,255,.07);border-radius:12px;padding:10px 8px;min-width:64px;max-width:80px;transition:all .2s;">
-      <span style="font-size:34px;line-height:1;">${p.emoji}</span>
+      ${HadrionPictograms.visual(p,42)}
       <span style="font-size:9px;font-weight:900;color:#c4b5fd;text-align:center;margin-top:4px;text-transform:uppercase;word-break:break-word;">${p.label}</span>
     </div>`).join('');
   document.getElementById('gmPictoResult').style.display='block';
@@ -21349,17 +21345,16 @@ function _catEditClose() {
   <article class="module-card" id="module-emoticones">
     <div class="module-header">
       <span class="module-icon">🎨</span>
-      <h2>Pictogramas con Emoticones Inteligentes</h2>
+      <h2>Pictogramas originales de Hadrion</h2>
       <span class="module-badge">Core</span>
     </div>
 
     <section class="module-section">
       <h3>📋 Descripción</h3>
       <p>
-        ComunicaP incorpora un sistema propio de generación automática de pictogramas 
-        utilizando emoticones como base visual. El objetivo es ofrecer una comunicación 
-        <strong>rápida, intuitiva, universal y completamente personalizable</strong>, 
-        sin depender de bibliotecas externas.
+        ComuniCAP incorpora los <strong>92 pictogramas originales de fieltro de Adriana Soba</strong>
+        para las palabras de esta colección. También permite usar fotos personales.
+        El vocabulario que todavía no tiene una imagen conserva su símbolo anterior.
       </p>
     </section>
 
@@ -21367,8 +21362,8 @@ function _catEditClose() {
       <h3>⚙️ Funcionamiento</h3>
       <ol class="process-list">
         <li>El usuario escribe una palabra, frase o actividad</li>
-        <li>La IA identifica el significado</li>
-        <li>Genera automáticamente un pictograma basado en emoticones</li>
+        <li>La aplicación busca la palabra en la colección</li>
+        <li>Muestra el pictograma original disponible o una foto personal</li>
         <li>Añade el texto correspondiente</li>
         <li>Puede incorporar audio y lectura en voz alta</li>
         <li>Todo el contenido es editable antes de guardarlo</li>
@@ -21380,8 +21375,8 @@ function _catEditClose() {
       <div class="features-grid">
         <div class="feature-item">
           <span class="feature-icon">✏️</span>
-          <strong>Emoticones</strong>
-          <p>Cambiar y combinar emoticones</p>
+          <strong>Imágenes</strong>
+          <p>Usar pictogramas originales y fotos personales</p>
         </div>
         <div class="feature-item">
           <span class="feature-icon">📝</span>
@@ -21519,8 +21514,8 @@ function _catEditClose() {
       <h3>🌟 Filosofía</h3>
       <blockquote>
         <p>
-          ComunicaP utiliza un sistema <strong>abierto y editable</strong> de pictogramas 
-          con emoticones para que cada persona pueda adaptar su forma de comunicación 
+          ComuniCAP utiliza un sistema <strong>editable</strong> de pictogramas originales
+          y fotos personales para que cada persona pueda adaptar su forma de comunicación
           <strong>sin limitaciones</strong>, creando representaciones visuales acordes 
           a sus necesidades y contexto.
         </p>
