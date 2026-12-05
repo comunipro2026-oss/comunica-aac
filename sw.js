@@ -31,6 +31,7 @@ const APP_SHELL = [
   './',
   './index.html',
   './felt-pictograms.js',
+  './felt-pictograms.js?v=20261205',
   './fieltro/abrazo.jpg',
   './fieltro/aburrido.jpg',
   './fieltro/aca.jpg',
