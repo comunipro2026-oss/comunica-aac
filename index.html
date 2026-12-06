@@ -6877,6 +6877,7 @@ body.dark-mode { --c-gramatica-bg:#0a1929; }
 </div>
 
 <script src="felt-pictograms.js?v=20261205"></script>
+<script src="license-status.js?v=20261206"></script>
 <script>
 /* ══════════════════════════════════════════════════════
    VARIABLES GLOBALES — declaradas primero para evitar TDZ
@@ -6901,6 +6902,7 @@ var hiddenSymbols = new Set();
 var SUB_URL = "https://lgpqyjevdwstbnerawmp.supabase.co";
 
 // ══ FUNCIONES DE API (Sin keys en el cliente) ══
+var SUB_VERIFY_JWT = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxncHF5amV2ZHdzdGJuZXJhd21wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcyMzM1OTgsImV4cCI6MjA5MjgwOTU5OH0.GMPbwHdxj_aRLaJgDHCkDA5L1KHAwLJLkO9LYOpI8pA";
 var SUB_ANON = "sb_publishable_ezLQMGeIrqgHPMyINUGHKw_mTDTNR61";
 
 // ══ SECURE PROXY (Cloudflare Worker) ══
@@ -6947,6 +6949,7 @@ function _detectarCEO(plan) {
     _capEditHabilitado = true;
     console.log('🔑 Modo CEO activado');
   }
+  if (!_isCEO) { document.body.classList.remove('modo-ceo'); const tools=document.getElementById('ceo-toolbar'); if(tools) tools.style.display='none'; }
   return _isCEO;
 }
 
@@ -7027,6 +7030,7 @@ async function apiVerifyPrintCode(code, usuarioId) {
   }
 }
 var SUB_STORAGE_KEY = 'cp_licencia_v2';
+var _licenseGeneration = 0;
 
 /* ══════════════════════════════════════════════════════
    DATA
@@ -15940,6 +15944,7 @@ async function subGuardarLocal(data) {
     const payload = { code: data.code, plan: data.plan, expiry: data.expiry||null, ts: Date.now(), token, nombre: data.nombre||null, apellido: data.apellido||null };
     const cifrado = await _encrypt(payload);
     localStorage.setItem(SUB_STORAGE_KEY, cifrado);
+    window._subLocalCache = payload;
     // Detect CEO
     _detectarCEO(data.plan);
   } catch(e) { console.error('subGuardarLocal error:', e); }
@@ -15978,6 +15983,7 @@ async function subCargarLocalAsync() {
     if(parsed.expiry && parsed.plan !== 'ceo') {
       if(new Date(parsed.expiry + 'T23:59:59') < new Date()) { localStorage.removeItem(SUB_STORAGE_KEY); return null; }
     }
+    parsed.expiry=CapLicense.dateOnly(parsed.expiry);
     window._subLocalCache = parsed; // caché para subCargarLocal() sincrónico
     return parsed;
   } catch(e) { return null; }
@@ -16004,6 +16010,8 @@ function getDeviceId() {
    para no romper la app en desarrollo, pero SIN poder registrar el
    dispositivo — eso obliga a terminar el despliegue antes de producción. */
 async function subVerificarRemota(code) {
+  const authoritative = await _consultarEstadoLicencia(code);
+  if (!authoritative.valid) throw new Error(authoritative.error || 'La licencia no está activa');
   if (SECURE_PROXY_URL) {
     const deviceId = getDeviceId();
     let data;
@@ -16028,7 +16036,7 @@ async function subVerificarRemota(code) {
       } catch(e) {}
     }
     _capEditHabilitado = !!data.editHabilitado;
-    return { code: data.code, plan: data.plan, expiry: data.expiry, nombre: data.nombre };
+    return { code: data.code, plan: authoritative.plan || data.plan || "individual", expiry:CapLicense.dateOnly(data.expiry), nombre:authoritative.nombre || data.nombre || "" };
   }
 
   // ── Fallback de solo-lectura (sin proxy configurado) ──
@@ -16056,7 +16064,7 @@ async function subVerificarRemota(code) {
     } catch(e) {}
   }
   _capEditHabilitado = (lic.plan === 'ceo') ? true : (lic.edit_habilitado === true);
-  return { code: lic.clave, plan: lic.plan, expiry: lic.fecha_vencimiento || null, nombre: nombreCompleto };
+  return { code: lic.clave, plan: authoritative.plan || lic.plan || 'individual', expiry: CapLicense.dateOnly(lic.fecha_vencimiento), nombre: authoritative.nombre || nombreCompleto };
 }
 
 /* ── Activar desde UI ── */
@@ -16109,7 +16117,7 @@ async function subActivar() {
   // ── Flujo CAP- normal ──
   try {
     const lic = await subVerificarRemota(code);
-    subGuardarLocal(lic);
+    await subGuardarLocal(lic);
     subAplicarAcceso(lic);
     document.getElementById('sub-screen').classList.add('hidden');
   } catch(e) {
@@ -16129,6 +16137,12 @@ async function subActivar() {
 
 /* ── Aplicar estado activo ── */
 function subAplicarAcceso(lic) {
+  if (!lic || !lic.code) return;
+  _licenseGeneration++;
+  lic.expiry = CapLicense.dateOnly(lic.expiry);
+  window._activeLicense = lic;
+  if (lic.code.startsWith('CAP-')) _limpiarBetaAnterior();
+  try { localStorage.setItem('cp_username', lic.nombre || ''); const inp=document.getElementById('setting-username'); if(inp) inp.value=lic.nombre || ''; } catch(e) {}
   subActiva = true;
   subPlan   = lic.plan;
   // Detectar CEO por plan
@@ -16148,9 +16162,9 @@ function subAplicarAcceso(lic) {
   badge.textContent = nombreDisplay + (lic.plan === 'ceo' ? '👑 CEO HADRION' : lic.plan === 'clinica' ? '🏥 CLÍNICA' : '👤 INDIVIDUAL') + ' · ACTIVO';
   // ── Mostrar nombre debajo de "Hadrion" en el top bar ──
   const logoUser = document.getElementById('logo-username');
-  if (logoUser && lic.nombre) {
+  if (logoUser) {
     const planIcon = lic.plan === 'ceo' ? '👑' : lic.plan === 'clinica' ? '🏥' : '👤';
-    logoUser.textContent = planIcon + ' ' + lic.nombre;
+    logoUser.textContent = planIcon + ' ' + (lic.nombre || 'Usuario');
     logoUser.style.display = 'block';
   }
   // ── Mostrar botón micrófono flotante ──
@@ -16164,18 +16178,8 @@ function subAplicarAcceso(lic) {
     const diasRestantes = Math.ceil(msRestantes / (1000 * 60 * 60 * 24));
     if(diasRestantes > 0 && diasRestantes <= 5) setTimeout(() => _mostrarAvisoVencimiento(diasRestantes, lic.expiry), 2000);
   }
-  // Iniciar verificación periódica cada 5 minutos
-  // BUG REAL corregido: el comentario decía "cada 5 minutos" pero el código
-  // usaba 60*1000 = cada 1 minuto — 5 veces más frecuente de lo previsto.
-  // Se ve exactamente en el reporte de consola: la Edge Function
-  // verify-license-code está devolviendo 500 (falla del lado del servidor,
-  // fuera del alcance de este archivo) y, al sondearse 5x más seguido de lo
-  // diseñado, generaba 5x más ruido/carga de lo necesario. La app YA
-  // toleraba el 500 sin romperse (ver "if(!res.ok) return;" abajo — no
-  // cierra sesión ni bloquea nada), pero corregir la frecuencia real
-  // reduce la carga sobre un endpoint que hoy está caído.
   if(window._sessionCheckInterval) clearInterval(window._sessionCheckInterval);
-  window._sessionCheckInterval = setInterval(() => verificarSesionActiva(lic.code), 5 * 60 * 1000);
+  window._sessionCheckInterval = setInterval(() => verificarSesionActiva(lic.code), 30000);
 
   // ── Pantalla de Inicio (nueva, en validación) ──
   // Este es el momento correcto: la sesión ya quedó validada y la app
@@ -16190,40 +16194,55 @@ function subAplicarAcceso(lic) {
 }
 
 /* ── Verificación periódica de sesión ── */
-async function verificarSesionActiva(code) {
-  if(!code) return;
-  // CEO nunca vence ni necesita verificación periódica
-  const _localCEO = subCargarLocal();
-  if(_localCEO && _localCEO.plan === 'ceo') return;
-  try {
-    // ✅ SEGURIDAD: usa Edge Function — la DB nunca es consultada desde el cliente
-    const res = await fetch(
-      SUB_URL + '/functions/v1/verify-license-code',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + SUB_ANON },
-        body: JSON.stringify({ code })
-      }
-    );
-    if(!res.ok) return; // sin conexión — no cerrar sesión
-    const lic = await res.json();
-    if(!lic.valid) {
-      // Distinguir suspendida vs vencida
-      if(lic.error === 'Licencia suspendida') { _mostrarPantallaBloqueo('suspendida'); return; }
-      if(lic.error === 'Licencia vencida')    { _mostrarPantallaBloqueo('vencida', lic.exp); return; }
-      return; // otro error (red, etc.) — no cerrar sesión
-    }
-    // Aviso de próximo vencimiento
-    if(lic.dias_restantes !== null && lic.dias_restantes > 0 && lic.dias_restantes <= 5) {
-      _mostrarAvisoVencimiento(lic.dias_restantes, lic.exp);
-    }
-    // Detectar sesión duplicada
-    const local = subCargarLocal();
-    if(local && local.token && lic.sesion_token && lic.sesion_token !== local.token) {
-      _mostrarPantallaConflicto(code, local.token, lic.sesion_token);
-    }
-  } catch(e) { /* sin conexión — continúa */ }
+function _limpiarBetaAnterior() {
+  try { localStorage.removeItem('_beta_ComuniCAP'); } catch(e) {}
+  ['_beta_banner','_beta_expired_block'].forEach(id=>{ const el=document.getElementById(id); if(el)el.remove(); });
 }
+async function _consultarEstadoLicencia(code) {
+  return CapLicense.check({code,url:SUB_URL,key:SUB_ANON,jwt:SUB_VERIFY_JWT});
+}
+function _revocarAcceso(estado) {
+  subCerrarSesion();
+  _mostrarPantallaBloqueo(estado.error === 'Licencia vencida' ? 'vencida' : 'suspendida',CapLicense.dateOnly(estado.exp));
+}
+async function _recuperarLicencia(local) {
+  const generation=_licenseGeneration;
+  let estado;
+  try { estado=await _consultarEstadoLicencia(local.code); }
+  catch(e) {
+    if(generation!==_licenseGeneration) return null;
+    if(e.transient===false) { _revocarAcceso({error:'No se pudo validar la licencia'}); return null; }
+    return local; // Uso offline; una revocación confirmada ya borró la licencia.
+  }
+  if(generation!==_licenseGeneration) return null;
+  if(!estado.valid) { _revocarAcceso(estado); return null; }
+  const fresh=CapLicense.identity(local,estado);
+  window._subLocalCache=fresh;
+  try { const encrypted=await _encrypt(fresh); if(generation!==_licenseGeneration) return null; localStorage.setItem(SUB_STORAGE_KEY,encrypted); } catch(e) {}
+  return fresh;
+}
+let _licenseCheckRunning=false;
+async function verificarSesionActiva(code) {
+  if(!subActiva || !code || window._activeLicense?.code!==code || _licenseCheckRunning) return;
+  _licenseCheckRunning=true;
+  try {
+    const lic=await _consultarEstadoLicencia(code);
+    if(!subActiva || window._activeLicense?.code!==code) return;
+    if(!lic.valid) { _revocarAcceso(lic); return; }
+    const local=subCargarLocal();
+    if(local && local.token && lic.sesion_token && lic.sesion_token!==local.token) { _mostrarPantallaConflicto(code,local.token,lic.sesion_token); return; }
+    const fresh=CapLicense.identity(local || window._activeLicense,lic);
+    window._activeLicense=fresh;window._subLocalCache=fresh;
+    const header=document.getElementById('logo-username');
+    if(header) header.textContent=(fresh.plan==='ceo'?'👑':fresh.plan==='clinica'?'🏥':'👤')+' '+(fresh.nombre || 'Usuario');
+    try { localStorage.setItem('cp_username',fresh.nombre); } catch(e) {}
+    if(lic.dias_restantes>0 && lic.dias_restantes<=5) _mostrarAvisoVencimiento(lic.dias_restantes,CapLicense.dateOnly(lic.exp));
+  } catch(e) {} finally { _licenseCheckRunning=false; }
+}
+window.addEventListener('focus',()=>verificarSesionActiva(window._activeLicense?.code));
+window.addEventListener('pageshow',()=>verificarSesionActiva(window._activeLicense?.code));
+window.addEventListener('online',()=>verificarSesionActiva(window._activeLicense?.code));
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) verificarSesionActiva(window._activeLicense?.code); });
 
 /* ── Aviso de próximo vencimiento (banner no bloqueante) ── */
 function _mostrarAvisoVencimiento(dias, fecha) {
@@ -16423,6 +16442,8 @@ async function _usarEsteDispositivoLogin(code) {
     if (!SECURE_PROXY_URL) {
       throw new Error('Función no disponible: falta configurar el servidor seguro.');
     }
+    const authoritative=await _consultarEstadoLicencia(code);
+    if(!authoritative.valid) throw new Error(authoritative.error || "Licencia no activa");
     const deviceId = getDeviceId();
     const data = await _secureProxyCall('/switch-device', { code, deviceId });
     if (data.nombre) {
@@ -16433,7 +16454,7 @@ async function _usarEsteDispositivoLogin(code) {
       } catch(e) {}
     }
     _capEditHabilitado = !!data.editHabilitado;
-    const lic = { code: data.code, plan: data.plan, expiry: data.expiry, nombre: data.nombre };
+    const lic = { code: data.code, plan: authoritative.plan || data.plan || "individual", expiry: CapLicense.dateOnly(data.expiry), nombre: authoritative.nombre || data.nombre };
     await subGuardarLocal(lic);
     subAplicarAcceso(lic);
     const el = document.getElementById('_cap_conflict_login_screen');
@@ -16458,6 +16479,11 @@ function subMostrarInfo() {
 
 /* ── Cerrar sesión ── */
 function subCerrarSesion() {
+  _licenseGeneration++;
+  _limpiarBetaAnterior();
+  window._activeLicense=null;
+  window._reloadPinPendingLocal=null;
+  _detectarCEO(null);
   try { localStorage.removeItem(SUB_STORAGE_KEY); } catch(e) {}
 
   // SEGURIDAD/PRIVACIDAD: antes solo se borraba el token de sesión y quedaban
@@ -16513,17 +16539,7 @@ function subCerrarSesion() {
 
 /* ── Verificar re-validación periódica (cada 24h) ── */
 async function subRevalidar(local) {
-  // Solo re-valida si pasaron más de 24h desde la última validación
-  if(!local || !local.ts) return;
-  const HOURS_24 = 24 * 60 * 60 * 1000;
-  if(Date.now() - local.ts < HOURS_24) return;
-  try {
-    const lic = await subVerificarRemota(local.code);
-    subGuardarLocal(lic);
-  } catch(e) {
-    // Si falla la re-validación remota (ej sin red), continúa con la local por gracia
-    console.warn("Re-validación fallida:", e.message);
-  }
+  if(local) return verificarSesionActiva(local.code);
 }
 
 /* ── Arranque: verificar si hay sesión guardada ── */
@@ -16556,7 +16572,7 @@ function _mostrarReloadPinGate(local) {
   setTimeout(() => { const inp = document.getElementById('reload-pin-input'); if(inp) inp.focus(); }, 50);
 }
 
-function _verificarReloadPin() {
+async function _verificarReloadPin() {
   const input = document.getElementById('reload-pin-input');
   const errEl = document.getElementById('reload-pin-error');
   const ingresado = input ? input.value.trim() : '';
@@ -16592,10 +16608,10 @@ function _verificarReloadPin() {
   localStorage.removeItem(bloqueoKey);
   const gate = document.getElementById('reload-pin-gate');
   if (gate) gate.style.display = 'none';
-  const local = window._reloadPinPendingLocal;
+  const pending = window._reloadPinPendingLocal;
   window._reloadPinPendingLocal = null;
-  subAplicarAcceso(local);
-  subRevalidar(local);
+  const local = pending ? await _recuperarLicencia(pending) : null;
+  if(local) subAplicarAcceso(local);
 }
 
 (async function subInit() {
@@ -16618,7 +16634,9 @@ function _verificarReloadPin() {
     window.history.replaceState({}, '', cleanUrl);
   }
 
-  const local = await subCargarLocalAsync(); // ✅ async para descifrar AES-GCM
+  const stored = await subCargarLocalAsync();
+  if(stored?.code?.startsWith("CAP-")) _limpiarBetaAnterior();
+  const local = stored?.code ? await _recuperarLicencia(stored) : null;
   if(local && local.code) {
     // Re-detect CEO on startup
     _detectarCEO(local.plan);
@@ -16916,6 +16934,7 @@ function _dpActualizarHeaderInmediato(nombre, fotoDataUrl) {
     else { avatar.style.display = 'none'; avatar.src = ''; }
   }
   const logoUser = document.getElementById('logo-username');
+  nombre = window._activeLicense?.nombre || '';
   if(logoUser && nombre) {
     // Conserva el ícono de plan si ya había uno (👤/🏥); si no, usa 👤 genérico.
     const iconActual = (logoUser.textContent.match(/^[^\sA-Za-zÀ-ÿ]+/) || ['👤'])[0];
@@ -19912,18 +19931,8 @@ async function betaActivate(code, appName) {
 }
 
 function betaShowBanner(daysLeft, appName) {
-  const existing = document.getElementById('_beta_banner');
-  if (existing) return;
-  if (daysLeft > 20) return;
-  const color = daysLeft <= 3 ? '#dc2626' : daysLeft <= 7 ? '#f59e0b' : '#3a86ff';
-  const div = document.createElement('div');
-  div.id = '_beta_banner';
-  div.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9990;background:' + color + ';color:white;padding:5px 10px;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;font-family:Nunito,sans-serif;';
-  const done = localStorage.getItem('_beta_survey_done_' + appName) === '1';
-  div.innerHTML = '🔬 Beta: ' + daysLeft + ' día' + (daysLeft !== 1 ? 's' : '') + ' restante' + (daysLeft !== 1 ? 's' : '') +
-    (!done ? ' · <button onclick="betaOpenSurvey(\'' + appName + '\')" style="background:white;color:' + color + ';border:none;border-radius:5px;padding:2px 8px;font-size:10px;font-weight:900;cursor:pointer;">📋 Cuestionario</button>' : ' · ✅ Cuestionario enviado') +
-    '<button onclick="this.parentElement.remove()" style="background:transparent;border:none;color:rgba(255,255,255,.7);font-size:14px;cursor:pointer;margin-left:4px;">✕</button>';
-  document.body.appendChild(div);
+  const existing=document.getElementById('_beta_banner');
+  if(existing) existing.remove();
 }
 
 function betaShowExpiredBlock(appName) {
@@ -20147,6 +20156,8 @@ async function _bsSubmit(appName) {
 
 // Main init function - call this with the app name
 async function betaInit(appName) {
+  const local=await subCargarLocalAsync();
+  if(local?.code?.startsWith('CAP-')) { _limpiarBetaAnterior(); return; }
   // Check URL for activation code
   const urlParams = new URLSearchParams(window.location.search);
   const betaCode = urlParams.get('beta');
@@ -20188,7 +20199,7 @@ async function betaInit(appName) {
 }
 
 
-betaInit("ComuniCAP");
+// Las licencias se validan desde subInit/subActivar; no reactivar betas por fuera de ese flujo.
 
 /* ══ AUTO UPDATE ══ */
 let _lastConfigHash = null;

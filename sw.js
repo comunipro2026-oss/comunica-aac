@@ -26,10 +26,11 @@
 // Subir este número cada vez que se publique una nueva versión de
 // index.html — fuerza a los dispositivos ya instalados a bajar la nueva
 // versión en vez de quedarse pegados en una copia vieja en caché.
-const CACHE_VERSION = 'comunicap-fieltro-v20261205';
+const CACHE_VERSION = 'comunicap-licencias-v20261206';
 const APP_SHELL = [
   './',
   './index.html',
+  './license-status.js?v=20261206',
   './felt-pictograms.js',
   './felt-pictograms.js?v=20261205',
   './fieltro/abrazo.jpg',
@@ -177,6 +178,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // HTML y lógica: actualizar primero desde la red, conservando la copia offline.
+  if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('.js')) {
+    event.respondWith(caches.open(CACHE_VERSION).then(async cache => {
+      try { const res=await fetch(req); if(res.ok) await cache.put(req,res.clone()); return res; }
+      catch(e) { return (await cache.match(req)) || new Response('Sin conexión',{status:503}); }
+    }));
+    return;
+  }
   // App shell (HTML/CSS/JS/imágenes propias): cache-first con
   // actualización en segundo plano (stale-while-revalidate). Así la
   // app abre INSTANTÁNEAMENTE incluso sin red, y se actualiza sola en
