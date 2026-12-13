@@ -3541,7 +3541,7 @@ body.edit-mode #edit-banner { display: flex; }
   background:var(--bg); display:flex; align-items:center; justify-content:center;
   font-size:44px; margin:0 auto; overflow:hidden;
 }
-.pb-modal-preview img { width:100%;height:100%;object-fit:cover;border-radius:10px; }
+.pb-modal-preview img { width:100%;height:100%;object-fit:contain;border-radius:10px; }
 .pb-modal-field { display:flex; flex-direction:column; gap:4px; }
 .pb-modal-field label { font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--text2); }
 .pb-modal-field input, .pb-modal-field select {
@@ -4616,7 +4616,7 @@ body.kiosco-mode #kiosco-btn {
         <span id="logo-author" style="font-family:'Nunito',sans-serif;font-size:9px;font-weight:800;color:rgba(255,255,255,0.82);letter-spacing:0.8px;white-space:nowrap;">HADRION</span>
         <span id="logo-username" style="font-family:'Nunito',sans-serif;font-size:9px;font-weight:900;color:rgba(255,255,255,0.90);letter-spacing:0.3px;white-space:nowrap;display:none;max-width:110px;overflow:hidden;text-overflow:ellipsis;"></span>
       </div>
-      <img id="header-avatar" src="" alt="" style="display:none;width:30px;height:30px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.6);margin-left:6px;flex-shrink:0;">
+      <img id="header-avatar" src="" alt="" style="display:none;width:30px;height:30px;border-radius:50%;object-fit:contain;border:2px solid rgba(255,255,255,.6);margin-left:6px;flex-shrink:0;">
       <button id="btn-modo-toggle" aria-label="Cambiar modo terapeuta/usuario" onclick="_toggleModoBtn()"
         title="Cambiar entre modo Terapeuta y Usuario"
         style="
@@ -5705,7 +5705,7 @@ body.kiosco-mode #kiosco-btn {
           <span style="font-size:28px">🔤</span>
           <div>
             <div class="act-title">ABECEDARIO</div>
-            <div class="act-sub">LETRA MAYÚSCULA + ANIMAL</div>
+            <div class="act-sub">LETRA MAYÚSCULA + PALABRA</div>
           </div>
           <button class="act-back-btn" onclick="showView('board')">← Tablero</button>
         </div>
@@ -6876,7 +6876,7 @@ body.dark-mode { --c-gramatica-bg:#0a1929; }
   <div class="em-card-scissors">✂ - - - - - - - - - - - - - - - - - -</div>
 </div>
 
-<script src="felt-pictograms.js?v=20261205"></script>
+<script src="felt-pictograms.js?v=20261213"></script>
 <script src="license-status.js?v=20261206"></script>
 <script>
 /* ══════════════════════════════════════════════════════
@@ -7870,8 +7870,8 @@ function _loadSymbolsPersisted() {
 }
 _loadSymbolsPersisted();
 // Mantener las fotos personales; usar fieltro para las palabras de la colección.
-symbols.forEach(sym => { if (!sym.photo && !sym.video) sym.photo = HadrionPictograms.imageFor(sym.label); });
-const feltCategoryCAP = { basicas:'action', saludos:'social', comidas:'food2', sentimientos:'emotion', rutinas:'action', jerga_uruguaya:'social', personas:'pronoun', acciones:'action', preguntas:'question', necesidades:'health' };
+symbols.forEach(sym => { if (!sym.video && (!sym.photo || /\/fieltro\/[^/]+\.jpg$/.test(sym.photo))) sym.photo = HadrionPictograms.imageFor(sym.label); });
+const feltCategoryCAP = {alimentosbebidasyutensilios:'food2',comidasymomentosdeldia:'food2',higieneycuidadopersonal:'hygiene',lacasa:'muebles',objetoscotidianos:'thing',ropa:'clothes',saludyayuda:'health',tiempoyespacio:'time',transportes:'place',verbosyenlaces:'verb',basicas:'action',saludos:'social',comidas:'food2',sentimientos:'describe',rutinas:'action',jergauruguaya:'social',personasyrelaciones:'pronoun',acciones:'action',preguntas:'question',necesidades:'health',cualidadesycomparaciones:'describe',lugares:'place',objetos:'thing',gramaticaynexos:'conj',frutasyverduras:'food2',mueblesyhogar:'muebles',alimentacion:'food2',ropaycuidado:'clothes',higiene:'hygiene',animales:'thing',tiempoylugares:'time',saludyemergencia:'health',comidasybebidas:'food2',transporteyvehiculos:'place',personasygestossociales:'pronoun',actividadesymovilidad:'action',climaylimpieza:'thing',expresionesygestos:'describe',corazonesdecolores:'thing',numerosdel1al50:'number'};
 nextId = Math.max(nextId, ...symbols.map(sym => Number(sym.id) + 1));
 HadrionPictograms.catalog.forEach(item => {
   if (!symbols.some(sym => HadrionPictograms.normalize(sym.label) === HadrionPictograms.normalize(item.label))) {
@@ -8548,7 +8548,7 @@ function kbdConvertToPictos(text) {
     const chip = document.createElement('div');
     chip.className = 'kbd-pic-chip';
     const vis = HadrionPictograms.imageOf(sym)
-      ? `<img class="kpc-em" src="${_escHtml(HadrionPictograms.imageOf(sym))}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;">`
+      ? `<img class="kpc-em" src="${_escHtml(HadrionPictograms.imageOf(sym))}" style="width:28px;height:28px;border-radius:6px;object-fit:contain;">`
       : `<span class="kpc-em">${sym.emoji}</span>`;
     chip.innerHTML = vis + `<span class="kpc-lbl">${_escHtml(sym.label)}</span>`;
     strip.appendChild(chip);
@@ -8901,8 +8901,8 @@ function _galeriaRenderModal() {
   grid.innerHTML = galeria.map(g => `
     <div style="position:relative;border-radius:10px;overflow:hidden;border:2px solid #3a86ff;cursor:pointer;background:#000;aspect-ratio:1;" onclick="_galeriaSeleccionar('${g.id}')">
       ${g.tipo === 'video'
-        ? `<video src="${g.data}" muted loop autoplay playsinline style="width:100%;height:100%;object-fit:cover;"></video>`
-        : `<img src="${g.data}" style="width:100%;height:100%;object-fit:cover;">`}
+        ? `<video src="${g.data}" muted loop autoplay playsinline style="width:100%;height:100%;object-fit:contain;"></video>`
+        : `<img src="${g.data}" style="width:100%;height:100%;object-fit:contain;">`}
       <button onclick="event.stopPropagation();_galeriaRenombrar('${g.id}')" title="Editar nombre" style="position:absolute;top:2px;right:24px;background:rgba(58,134,255,.9);color:white;border:none;border-radius:6px;width:20px;height:20px;font-size:11px;cursor:pointer;">✏️</button>
       <button onclick="event.stopPropagation();_galeriaEliminar('${g.id}')" title="Borrar" style="position:absolute;top:2px;right:2px;background:rgba(239,68,68,.9);color:white;border:none;border-radius:6px;width:20px;height:20px;font-size:11px;cursor:pointer;">✕</button>
       ${g.tipo === 'video' ? '<span style="position:absolute;bottom:2px;left:2px;background:rgba(0,0,0,.6);color:white;font-size:9px;padding:1px 4px;border-radius:4px;">🎬</span>' : ''}
@@ -10235,7 +10235,7 @@ function renderSeqEx() {
     if(i>0){ const ar=document.createElement('span'); ar.className='seq-arrow'; ar.textContent='→'; row.appendChild(ar); }
     const cell = document.createElement('div');
     cell.className = em==='❓' ? 'seq-em blank' : 'seq-em';
-    cell.textContent = em;
+    HadrionPictograms.setActivity(cell,em,44);
     row.appendChild(cell);
   });
 
@@ -10245,7 +10245,7 @@ function renderSeqEx() {
   grid.innerHTML = '';
   opts.forEach(opt => {
     const btn = document.createElement('button');
-    btn.className='ans-btn'; btn.textContent=opt;
+    btn.className='ans-btn'; HadrionPictograms.setActivity(btn,opt,48);
     btn.onclick = () => checkSeqAns(opt, ex.answer, btn);
     grid.appendChild(btn);
   });
@@ -10266,7 +10266,7 @@ function checkSeqAns(chosen, correct, btn) {
     seqBad++; document.getElementById('seq-bad').textContent=seqBad;
     // show correct
     document.querySelectorAll('#seq-ans .ans-btn').forEach(b => {
-      if(b.textContent===correct) b.classList.add('correct');
+      if((b.dataset.symbol || b.textContent)===correct) b.classList.add('correct');
     });
     fb.textContent='❌ LA RESPUESTA ES: '+correct;
     fb.className='ex-feedback show bad';
@@ -10444,7 +10444,7 @@ function renderCogEx() {
   body.innerHTML = '';
 
   if(cogType==='memory') {
-    q.textContent = '👀 MEMORIZA ESTOS EMOJIS:';
+    q.textContent = '👀 MEMORIZÁ ESTOS PICTOGRAMAS:';
 
     // ── 1. Zona de emojis ──
     const showArea = document.createElement('div');
@@ -10453,7 +10453,7 @@ function renderCogEx() {
     ex.show.forEach(em => {
       const d = document.createElement('div');
       d.style.cssText = 'font-size:44px;width:70px;height:70px;display:inline-flex;align-items:center;justify-content:center;background:var(--brand-light);border-radius:14px;border:2.5px solid var(--brand);flex-shrink:0;';
-      d.textContent = em;
+      HadrionPictograms.setActivity(d,em,56);
       showArea.appendChild(d);
     });
     body.appendChild(showArea);
@@ -10483,7 +10483,7 @@ function renderCogEx() {
       shuffled.forEach(opt => {
         const b = document.createElement('button');
         b.className = 'ans-btn';
-        b.textContent = opt;
+        HadrionPictograms.setActivity(b,opt,48);
         b.onclick = () => checkCogAns(opt, localEx.answer, b);
         grid.appendChild(b);
       });
@@ -10499,7 +10499,7 @@ function renderCogEx() {
     const shuffled=[...localEx.opts].sort(()=>Math.random()-.5);
     shuffled.forEach(opt=>{
       const b=document.createElement('button');
-      b.className='ans-btn'; b.textContent=opt;
+      b.className='ans-btn'; HadrionPictograms.setActivity(b,opt,48);
       b.onclick=()=>checkCogAns(opt,localEx.answer,b);
       grid.appendChild(b);
     });
@@ -10510,7 +10510,7 @@ function renderCogEx() {
     const grid=document.createElement('div'); grid.className='ans-grid';
     localEx.items.forEach(opt=>{
       const b=document.createElement('button');
-      b.className='ans-btn'; b.textContent=opt;
+      b.className='ans-btn'; HadrionPictograms.setActivity(b,opt,48);
       b.onclick=()=>checkCogAns(opt,localEx.answer,b,localEx.reason);
       grid.appendChild(b);
     });
@@ -10532,7 +10532,7 @@ function checkCogAns(chosen, correct, btn, reason='') {
     btn.classList.add('wrong');
     cogBad++; document.getElementById('cog-bad').textContent=cogBad;
     document.querySelectorAll('#cog-body .ans-btn').forEach(b=>{
-      if(b.textContent===correct) b.classList.add('correct');
+      if((b.dataset.symbol || b.textContent)===correct) b.classList.add('correct');
     });
     const reasonTxt = reason ? ' — ' + reason : '';
     fb.textContent = correct ? ('❌ CORRECTO: '+correct+reasonTxt) : '❌ INCORRECTO';
@@ -10588,7 +10588,7 @@ function renderIqEx() {
   const shuffled=[...ex.opts].sort(()=>Math.random()-.5);
   shuffled.forEach(opt=>{
     const b=document.createElement('button');
-    b.className='ans-btn'; b.textContent=opt;
+    b.className='ans-btn'; HadrionPictograms.setActivity(b,opt,48);
     b.onclick=()=>checkIqAns(opt,ex.answer,b);
     grid.appendChild(b);
   });
@@ -10609,7 +10609,7 @@ function checkIqAns(chosen, correct, btn) {
     btn.classList.add('wrong');
     iqBad++; document.getElementById('iq-bad').textContent=iqBad;
     document.querySelectorAll('#iq-body .ans-btn').forEach(b=>{
-      if(b.textContent===correct) b.classList.add('correct');
+      if((b.dataset.symbol || b.textContent)===correct) b.classList.add('correct');
     });
     fb.textContent='❌ RESPUESTA CORRECTA: '+correct;
     fb.className='ex-feedback show bad';
@@ -10624,17 +10624,7 @@ function nextIqEx() { iqIdx++; renderIqEx(); }
 /* ══════════════════════════════════════════════════════
    ④ ALPHABET (uppercase + animal)
 ══════════════════════════════════════════════════════ */
-const ALPHA = [
-  ['A','🦅','ÁGUILA'],['B','🐻','BURRO'],['C','🐊','COCODRILO'],
-  ['D','🐬','DELFÍN'],['E','🐘','ELEFANTE'],['F','🦩','FLAMENCO'],
-  ['G','🦒','JIRAFA'],['H','🦛','HIPOPÓTAMO'],['I','🦎','IGUANA'],
-  ['J','🐆','JAGUAR'],['K','🦘','CANGURO'],['L','🦁','LEÓN'],
-  ['M','🐒','MONO'],['N','🦦','NUTRIA'],['Ñ','🐃','ÑANDÚ'],
-  ['O','🐻‍❄️','OSO POLAR'],['P','🐧','PINGÜINO'],['Q','🦔','QUETZAL'],
-  ['R','🦏','RINOCERONTE'],['S','🐍','SERPIENTE'],['T','🐢','TORTUGA'],
-  ['U','🦄','UNICORNIO'],['V','🦅','BUITRE'],['W','🐺','LOBO'],
-  ['X','🦊','ZORRO'],['Y','🦬','YAK'],['Z','🦓','CEBRA'],
-];
+const ALPHA = [["A", "", "ABEJA"], ["B", "", "BALLENA"], ["C", "", "CONEJO"], ["D", "", "DINOSAURIO"], ["E", "", "ELEFANTE"], ["F", "", "FRESA"], ["G", "", "GATO"], ["H", "", "HUEVO"], ["I", "", "INODORO"], ["J", "", "JIRAFA"], ["K", "", "KIWI"], ["L", "", "LECHE"], ["M", "", "MONO"], ["N", "", "NARANJA"], ["Ñ", "", "NIÑO"], ["O", "", "OSO"], ["P", "", "PERRO"], ["Q", "", "QUESO"], ["R", "", "RATÓN"], ["S", "", "SERPIENTE"], ["T", "", "TORTUGA"], ["U", "", "UNICORNIO"], ["V", "", "VACA"], ["W", "", "WATERPOLO"], ["X", "", "TAXI"], ["Y", "", "YOGUR"], ["Z", "", "ZORRO"]];
 
 function buildAlphaGrid() {
   const grid=document.getElementById('alpha-grid');
@@ -10644,9 +10634,9 @@ function buildAlphaGrid() {
     card.className='alpha-card';
     card.setAttribute('role', 'button');
     card.setAttribute('tabindex', '0');
-    card.setAttribute('aria-label', letter+' de '+word);
-    card.innerHTML=`<div class="a-letter">${letter}</div><div class="a-em">${em}</div><div class="a-word">${word}</div>`;
-    card.onclick=()=>{ speak(letter+' DE '+word); toast('🔊 '+letter+' DE '+word); };
+    card.setAttribute('aria-label', letter+(word.startsWith(letter)?' de ':' en ')+word);
+    card.innerHTML=`<div class="a-letter">${letter}</div><div class="a-em">${HadrionPictograms.activity(em,56,word)}</div><div class="a-word">${word.startsWith(letter)?word:letter+" EN "+word}</div>`;
+    card.onclick=()=>{ speak(letter+(word.startsWith(letter)?' DE ':' EN ')+word); toast('🔊 '+letter+(word.startsWith(letter)?' DE ':' EN ')+word); };
     card.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); }
     });
@@ -10677,7 +10667,7 @@ function buildFoodGrid() {
     card.setAttribute('role', 'button');
     card.setAttribute('tabindex', '0');
     card.setAttribute('aria-label', label);
-    card.innerHTML=`<div class="f-em">${em}</div><div class="f-lbl">${label}</div>`;
+    card.innerHTML=`<div class="f-em">${HadrionPictograms.activity(em,56,label)}</div><div class="f-lbl">${label}</div>`;
     card.onclick=()=>{ speak(label); toast('🔊 '+label); };
     card.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); }
@@ -10916,7 +10906,7 @@ function renderAnimalSheet(idx) {
   wrap.innerHTML = `
   <div class="animal-card-sheet">
     <div class="animal-card-header">
-      <div class="animal-big-em">${a.em}</div>
+      <div class="animal-big-em">${HadrionPictograms.visual(a,112)}</div>
       <div class="animal-info">
         <div class="animal-name">${a.name}</div>
         <div class="animal-diff-badge">${diffLabel}</div>
@@ -11059,7 +11049,7 @@ function renderEmotionSheet(idx) {
   wrap.innerHTML = `
   <div class="emotion-sheet">
     <div class="emotion-header" style="background:${em.bg};border-bottom:2.5px solid ${em.color}">
-      <div class="em-icon">${em.em}</div>
+      <div class="em-icon">${HadrionPictograms.visual(em,64)}</div>
       <div class="em-title" style="color:${em.color}">ESTOY <span style="color:${em.color}">${em.name}</span></div>
     </div>
     <div class="emotion-body">
@@ -11107,7 +11097,7 @@ function selectEmStripEmoji(idx, em, el) {
   const target = document.getElementById(`em-drop-${idx}`);
   if (target) {
     target.classList.add('filled');
-    target.innerHTML = `<span class="edt-emoji">${em}</span>`;
+    target.innerHTML = `${HadrionPictograms.activity(em,52)}`;
   }
   speak(EMOTIONS[idx].name); toast('✅ '+em+' seleccionado');
 }
@@ -11560,7 +11550,7 @@ function ppmRenderPictos() {
     const div = document.createElement('div');
     div.className = 'ppm-pic';
     const vis = HadrionPictograms.imageOf(s)
-      ? `<img src="${_escHtml(HadrionPictograms.imageOf(s))}" style="width:32px;height:32px;object-fit:cover;border-radius:6px;">`
+      ? `<img src="${_escHtml(HadrionPictograms.imageOf(s))}" style="width:32px;height:32px;object-fit:contain;border-radius:6px;">`
       : `<span class="ppm-em">${s.emoji}</span>`;
     div.innerHTML = `
       <div class="ppm-del" onclick="ppmRemovePic(${i})">✕</div>
@@ -11585,7 +11575,7 @@ function ppmUpdatePreview() {
 
   const cells = _ppSyms.map(s => {
     const vis = HadrionPictograms.imageOf(s)
-      ? `<img src="${_escHtml(HadrionPictograms.imageOf(s))}" style="width:${sz.em+16}px;height:${sz.em+16}px;object-fit:cover;border-radius:8px;">`
+      ? `<img src="${_escHtml(HadrionPictograms.imageOf(s))}" style="width:${sz.em+16}px;height:${sz.em+16}px;object-fit:contain;border-radius:8px;">`
       : `<span style="font-size:${sz.em}px;line-height:1;">${s.emoji}</span>`;
     return `<div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;border:2px solid #c0d0f0;border-radius:10px;background:#f0f4ff;min-width:${sz.cell-10}px;max-width:${sz.cell}px;">
       ${vis}
@@ -11615,7 +11605,7 @@ function executePhraseprint() {
 
   const cells = _ppSyms.map(s => {
     const vis = HadrionPictograms.imageOf(s)
-      ? `<img src="${_escHtml(HadrionPictograms.imageOf(s))}" style="width:${sz.em+20}px;height:${sz.em+20}px;object-fit:cover;border-radius:10px;">`
+      ? `<img src="${_escHtml(HadrionPictograms.imageOf(s))}" style="width:${sz.em+20}px;height:${sz.em+20}px;object-fit:contain;border-radius:10px;">`
       : `<span style="font-size:${sz.em}px;line-height:1;">${s.emoji}</span>`;
     return `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border:2.5px solid #c0d0f0;border-radius:12px;background:#f0f4ff;min-width:${sz.cell-14}px;max-width:${sz.cell}px;">
       ${vis}
@@ -12417,7 +12407,7 @@ function executePrintAllPhrases() {
   function buildPhraseBlock(ph, compact) {
     const cells = (ph.symbols||ph.syms||[]).map(s => {
       const vis = HadrionPictograms.imageOf(s)
-        ? `<img src="${_escHtml(HadrionPictograms.imageOf(s))}" style="width:${sz.em+20}px;height:${sz.em+20}px;object-fit:cover;border-radius:10px;">`
+        ? `<img src="${_escHtml(HadrionPictograms.imageOf(s))}" style="width:${sz.em+20}px;height:${sz.em+20}px;object-fit:contain;border-radius:10px;">`
         : `<span style="font-size:${sz.em}px;line-height:1">${s.emoji}</span>`;
       return `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:${compact?'6px 5px':'10px 8px'};border:2.5px solid #c0d0f0;border-radius:12px;background:#f0f4ff;min-width:${sz.cell-14}px;max-width:${sz.cell}px;">
         ${vis}
@@ -12878,7 +12868,7 @@ function renderEqEx() {
   opts.forEach((opt, oi) => {
     const b = document.createElement('button');
     b.className='ans-btn';
-    b.innerHTML = `<span style="font-size:26px;line-height:1.2;display:block;">${opt.em}</span><span style="font-size:11px;font-weight:800;">${opt.name}</span>`;
+    b.innerHTML = `${HadrionPictograms.visual(opt,52)}<span style="font-size:11px;font-weight:800;">${opt.name}</span>`;
     const optName = opt.name;
     if(optName === exSnapshot.name) b.dataset.correct = '1';
     b.onclick = () => checkEqAns(optName, exSnapshot.name, b, exSnapshot);
@@ -12963,7 +12953,7 @@ function _makeDragGhost(em, lbl) {
     g.id = 'sc-drag-ghost';
     document.body.appendChild(g);
   }
-  g.innerHTML = `<span style="font-size:22px">${_escHtml(em)}</span>${lbl ? `<span style="font-size:9px;font-weight:900;color:#555;margin-top:2px">${_escHtml(lbl)}</span>` : ''}`;
+  g.innerHTML = `${HadrionPictograms.activity(em,40,lbl)}${lbl ? `<span style="font-size:9px;font-weight:900;color:#555;margin-top:2px">${_escHtml(lbl)}</span>` : ''}`;
   g.style.display = 'flex';
   g.style.flexDirection = 'column';
   g.style.alignItems = 'center';
@@ -13041,7 +13031,7 @@ function initSortCat() {
     d.dataset.text = item.text;
     d.dataset.em = em;
     d.dataset.lbl = lbl;
-    d.innerHTML = `<span>${em}</span>${lbl ? `<span class="sc-item-lbl">${_escHtml(lbl)}</span>` : ''}`;
+    d.innerHTML = `${HadrionPictograms.activity(em,48,lbl)}${lbl ? `<span class="sc-item-lbl">${_escHtml(lbl)}</span>` : ''}`;
 
     // Tap select
     d.addEventListener('click', () => scSelectItem(d, i));
@@ -13083,7 +13073,7 @@ function scResolve(catId, catColor, el, idx) {
     const placed = document.getElementById('sc-placed-' + catId);
     const chip = document.createElement('span');
     chip.className = 'sc-placed-chip';
-    chip.textContent = em;
+    chip.innerHTML = HadrionPictograms.activity(em,36,lbl);
     chip.title = text;
     chip.style.background = catColor + '22';
     chip.style.borderColor = catColor + '55';
@@ -13225,10 +13215,10 @@ const PICTOCAT_DATA = [
       {em:'🦷', label:'Diente'},  {em:'💪', label:'Brazo'} ] },
   { id:'higiene_pc', name:'🛁 Higiene',      color:'#0097a7',
     items:[
-      {em:'🛁', label:'Bañarse'},  {em:'🧼', label:'Lavarse'},
-      {em:'🪥', label:'Dientes'},  {em:'💇', label:'Peinarse'},
+      {em:'🛁', label:'Bañarse'},  {em:'🧼', label:'Lavarse las manos'},
+      {em:'🪥', label:'Cepillarse los dientes'},  {em:'💇', label:'Peinarse'},
       {em:'🚿', label:'Ducha'},    {em:'🧴', label:'Shampoo'},
-      {em:'🧻', label:'Papel'},    {em:'🫧', label:'Limpio'} ] },
+      {em:'🧻', label:'Papel higiénico'},    {em:'🫧', label:'Limpio'} ] },
   { id:'alimentacion_pc', name:'🍽️ Alimentación', color:'#e65100',
     items:[
       {em:'🍳', label:'Desayuno'}, {em:'🍽️', label:'Almuerzo'},
@@ -13246,6 +13236,8 @@ const PICTOCAT_DATA = [
 /* ══════════════════════════════════════════════════════
    ⑪ PICTOCAT — Pictograma Categorías
 ══════════════════════════════════════════════════════ */
+// Ropa y vestimenta son una sola categoría, sin respuestas ambiguas.
+{const extra=PICTOCAT_DATA.find(c=>c.id==='vestimenta_pc');const target=PICTOCAT_DATA.find(c=>c.id==='ropa');if(extra&&target){for(const item of extra.items){if(!target.items.some(v=>JSON.stringify(v)===JSON.stringify(item)))target.items.push(item);}PICTOCAT_DATA.splice(PICTOCAT_DATA.indexOf(extra),1);}}
 let pcOk=0, pcBad=0, pcSelected=null, pcActiveCats=[], pcPlaced=0, pcTotal=0;
 
 function initPictoCat() {
@@ -13293,7 +13285,7 @@ function initPictoCat() {
     d.dataset.catid = item.catId;
     d.dataset.em = item.em;
     d.dataset.lbl = item.label;
-    d.innerHTML = `<span>${_escHtml(item.em)}</span><span class="sc-item-lbl">${_escHtml(item.label)}</span>`;
+    d.innerHTML = `${HadrionPictograms.visual(item,48)}<span class="sc-item-lbl">${_escHtml(item.label)}</span>`;
 
     d.addEventListener('click', () => pcSelectItem(d, i));
     d.addEventListener('touchstart', e => pcTouchStart(e, d, i), {passive:false});
@@ -13329,7 +13321,7 @@ function pcResolve(catId, catColor, el, idx) {
     const placed = document.getElementById('pc-placed-' + catId);
     const chip = document.createElement('span');
     chip.className = 'sc-placed-chip';
-    chip.textContent = em;
+    chip.innerHTML = HadrionPictograms.activity(em,36,lbl);
     chip.title = lbl;
     chip.style.background = catColor + '22';
     chip.style.borderColor = catColor + '55';
@@ -14258,10 +14250,10 @@ function renderEmoCards() {
     const numColor = em.color;
     card.innerHTML = `
       <div class="emo-card-num" style="background:${numColor}">${em.num}</div>
-      <div class="emo-card-illustration">${em.illustration}</div>
+      <div class="emo-card-illustration">${HadrionPictograms.visual(em,80)}</div>
       <div class="emo-card-name" style="color:${numColor}">ESTOY <span style="color:${numColor}">${em.name}</span></div>
       <div class="emo-card-zone" id="emo-zone-${em.id}">❓</div>
-      <div class="emo-card-porque" style="color:${numColor}88">PEGA EL EMOTICÓN</div>
+      <div class="emo-card-porque" style="color:${numColor}88">PEGÁ EL PICTOGRAMA</div>
     `;
 
     card.addEventListener('click', () => emmCardTapped(em.id));
@@ -14276,7 +14268,7 @@ function renderEmoPool() {
     const tok = document.createElement('div');
     tok.className = 'emo-token';
     tok.id = 'emo-tok-' + em.id;
-    tok.textContent = em.emoji;
+    tok.innerHTML = HadrionPictograms.visual(em,52);
     tok.style.borderColor = em.color + '88';
     tok.addEventListener('click', () => emmTokenTapped(em.id, tok));
     pool.appendChild(tok);
@@ -14309,7 +14301,7 @@ function emmCardTapped(cardId) {
     // Highlight the card to indicate waiting for selection
     const card = document.getElementById('emo-card-' + cardId);
     if(card) { card.classList.add('target-highlight'); setTimeout(()=>card.classList.remove('target-highlight'),500); }
-    toast('👆 Tocá primero un emoticón de abajo');
+    toast('👆 Tocá primero un pictograma de abajo');
     return;
   }
 
@@ -14325,7 +14317,7 @@ function emmCardTapped(cardId) {
   if(emmSelected === cardId) {
     // CORRECT!
     const em = EMOMATCH_DATA.find(e => e.id === cardId);
-    zone.textContent = em.emoji;
+    zone.innerHTML = HadrionPictograms.visual(em,52);
     zone.classList.remove('drop-ready');
     zone.classList.add('filled');
     zone.style.background = em.bg;
@@ -15095,7 +15087,7 @@ function pmRenderPictoGrid(catKey) {
     const cell = document.createElement('div');
     cell.style.cssText = `display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;border-radius:10px;border:2px solid ${isSelected ? '#3a86ff' : '#e0e4f0'};background:${isSelected ? '#dbeafe' : '#f8f9ff'};cursor:pointer;min-width:60px;max-width:70px;transition:all .12s;`;
     const vis = HadrionPictograms.imageOf(sym)
-      ? `<img src="${_escHtml(HadrionPictograms.imageOf(sym))}" style="width:36px;height:36px;object-fit:cover;border-radius:6px;">`
+      ? `<img src="${_escHtml(HadrionPictograms.imageOf(sym))}" style="width:36px;height:36px;object-fit:contain;border-radius:6px;">`
       : `<span style="font-size:26px;line-height:1">${sym.emoji}</span>`;
     cell.innerHTML = `${vis}<span style="font-size:10px;font-weight:800;color:${isSelected ? '#1d4ed8' : '#555'};text-align:center;word-break:break-word;max-width:66px;">${_escHtml(sym.label)}</span>`;
     cell.onclick = () => {
@@ -15169,7 +15161,7 @@ function pmUpdatePreview() {
     const cn2 = document.getElementById('pm-em-cn2')?.value.trim();
     const ph2 = document.getElementById('pm-em-ph2')?.value.trim();
     const photoHtml = savedPhoto
-      ? `<img src="${savedPhoto}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #ff1744;">`
+      ? `<img src="${savedPhoto}" style="width:44px;height:44px;border-radius:50%;object-fit:contain;border:2px solid #ff1744;">`
       : `<div style="width:44px;height:44px;border-radius:50%;background:#ffd0d0;display:flex;align-items:center;justify-content:center;font-size:22px;border:2px solid #ff1744;">🙋</div>`;
     let contacts = '';
     if(cn1 && ph1) contacts += `<div style="font-size:10px;color:#333;">📞 <strong>${cn1}</strong>: ${ph1}</div>`;
@@ -15404,7 +15396,7 @@ ${_baseStyle(dims, orient)}
 .pb-grid { display:grid; ${gridStyle}; gap:4px; }
 .pb-cell { border:2.5px solid #333; border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:6px 4px 5px; min-height:80px; page-break-inside:avoid; }
 .pb-cell .pc-em  { font-size:32px; line-height:1; margin-bottom:3px; }
-.pb-cell .pc-img { width:46px; height:46px; border-radius:6px; object-fit:cover; margin-bottom:3px; }
+.pb-cell .pc-img { width:46px; height:46px; border-radius:6px; object-fit:contain; margin-bottom:3px; }
 .pb-cell .pc-lbl { font-size:10px; font-weight:900; text-align:center; text-transform:uppercase; letter-spacing:.3px; line-height:1.2; word-break:break-word; }
 ${PB_THEME_CSS}
 </style></head><body>
@@ -15438,7 +15430,7 @@ function _buildBoardHTML(dims, orient, autoPrint) {
     if(!sym) return;
     const cc  = CAT_COLORS[sym.cat] || {bg:'#f8f8f8', border:'#bbb'};
     const vis = HadrionPictograms.imageOf(sym)
-      ? `<img src="${_escHtml(HadrionPictograms.imageOf(sym))}" style="width:${sz*0.6}cm;height:${sz*0.6}cm;object-fit:cover;border-radius:6px;margin-bottom:4px;">`
+      ? `<img src="${_escHtml(HadrionPictograms.imageOf(sym))}" style="width:${sz*0.6}cm;height:${sz*0.6}cm;object-fit:contain;border-radius:6px;margin-bottom:4px;">`
       : `<span style="font-size:${emPx}px;line-height:1;margin-bottom:4px;">${sym.emoji||''}</span>`;
     cardsHTML += `<div style="background:${cc.bg};border:2.5px solid ${cc.border};border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7px 4px 6px;width:${sz}cm;height:${sz}cm;box-sizing:border-box;page-break-inside:avoid;">${vis}<span style="font-size:${lblPx}px;font-weight:900;text-align:center;text-transform:uppercase;letter-spacing:.3px;line-height:1.2;word-break:break-word;max-width:100%;">${sym.label||''}</span></div>`;
   });
@@ -15495,7 +15487,7 @@ function _buildCatBoardHTML(dims, orient, autoPrint) {
     let cardsHTML = '';
     catSyms.forEach(sym => {
       const vis = HadrionPictograms.imageOf(sym)
-        ? `<img src="${_escHtml(HadrionPictograms.imageOf(sym))}" style="width:${sz*0.6}cm;height:${sz*0.6}cm;object-fit:cover;border-radius:6px;margin-bottom:4px;">`
+        ? `<img src="${_escHtml(HadrionPictograms.imageOf(sym))}" style="width:${sz*0.6}cm;height:${sz*0.6}cm;object-fit:contain;border-radius:6px;margin-bottom:4px;">`
         : `<span style="font-size:${emPx}px;line-height:1;margin-bottom:4px;">${sym.emoji||''}</span>`;
       cardsHTML += `<div style="background:${cc.bg};border:2.5px solid ${cc.border};border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7px 4px 6px;width:${sz}cm;height:${sz}cm;box-sizing:border-box;page-break-inside:avoid;">${vis}<span style="font-size:${lblPx}px;font-weight:900;text-align:center;text-transform:uppercase;letter-spacing:.3px;line-height:1.2;word-break:break-word;max-width:100%;">${sym.label||''}</span></div>`;
     });
@@ -16957,7 +16949,7 @@ function _dpActualizarHeaderInmediato(nombre, fotoDataUrl) {
       <div class="dp-label">📷 Foto de Perfil</div>
       <div style="display:flex;align-items:center;gap:14px;margin-bottom:4px;">
         <img id="dp-photo-preview" src="" alt="Foto de perfil"
-          style="display:none;width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid #ffcdd2;">
+          style="display:none;width:64px;height:64px;border-radius:50%;object-fit:contain;border:2px solid #ffcdd2;">
         <div id="dp-photo-placeholder"
           style="width:64px;height:64px;border-radius:50%;background:#fff0f0;border:2px solid #ffcdd2;display:flex;align-items:center;justify-content:center;font-size:30px;">🙋</div>
         <div style="display:flex;flex-direction:column;gap:6px;">
@@ -17793,9 +17785,9 @@ function printActSheet(activity) {
     let exHtml = items.map((ex, i) => {
       const rowHtml = ex.seq.map(em => em === '❓'
         ? `<div class="seq-blank">?</div>`
-        : `<div class="seq-em">${em}</div>`
+        : `<div class="seq-em">${HadrionPictograms.activity(em,px(36))}</div>`
       ).join('<div class="seq-arrow">→</div>');
-      const optsHtml = ex.opts.map(o => `<div class="opt">${o}</div>`).join('');
+      const optsHtml = ex.opts.map(o => `<div class="opt">${HadrionPictograms.activity(o,px(36))}</div>`).join('');
       return `<div class="ex">
         <div class="ex-q">${i+1}. ❓ ¿CUÁL SIGUE ➡️ EN LA SECUENCIA?</div>
         <div class="seq-row">${rowHtml}</div>
@@ -17809,9 +17801,9 @@ function printActSheet(activity) {
       ${exHtml}${footer}`;
 
   } else if (activity === 'cognitive') {
-    const mem = COG_DATA.memory.map((ex,i) => {
-      const showHtml = ex.show.map(e=>`<div class="item-box">${e}</div>`).join('');
-      const optsHtml = ex.opts.map(o=>`<div class="opt2"><div class="circle"></div><span style="font-size:${px(20)}px">${o}</span></div>`).join('');
+    const mem = COG_DATA.memory[cogDiff || 'easy'].map((ex,i) => {
+      const showHtml = ex.show.map(e=>`<div class="item-box">${HadrionPictograms.activity(e,px(36))}</div>`).join('');
+      const optsHtml = ex.opts.map(o=>`<div class="opt2"><div class="circle"></div>${HadrionPictograms.activity(o,px(36))}</div>`).join('');
       return `<div class="ex">
         <div class="ex-q">${i+1}. MEMORIA — Mirá estos elementos y recordalos:</div>
         <div class="items-row">${showHtml}</div>
@@ -17819,15 +17811,15 @@ function printActSheet(activity) {
         <div class="opts2">${optsHtml}</div>
       </div>`;
     }).join('');
-    const cat = COG_DATA.category.map((ex,i) => {
-      const optsHtml = ex.opts.map(o=>`<div class="opt2"><div class="circle"></div><span style="font-size:${px(20)}px">${o}</span></div>`).join('');
+    const cat = COG_DATA.category[cogDiff || 'easy'].map((ex,i) => {
+      const optsHtml = ex.opts.map(o=>`<div class="opt2"><div class="circle"></div>${HadrionPictograms.activity(o,px(36))}</div>`).join('');
       return `<div class="ex">
         <div class="ex-q">${i+1}. CATEGORÍAS — ${ex.q}</div>
         <div class="opts2">${optsHtml}</div>
       </div>`;
     }).join('');
-    const odd = COG_DATA.odd.map((ex,i) => {
-      const itemsHtml = ex.items.map(o=>`<div class="item-box">${o}</div>`).join('');
+    const odd = COG_DATA.odd[cogDiff || 'easy'].map((ex,i) => {
+      const itemsHtml = ex.items.map(o=>`<div class="item-box">${HadrionPictograms.activity(o,px(36))}</div>`).join('');
       return `<div class="ex">
         <div class="ex-q">${i+1}. INTRUSO — ${ex.q}</div>
         <div class="items-row">${itemsHtml}</div>
@@ -17844,7 +17836,7 @@ function printActSheet(activity) {
 
   } else if (activity === 'iq') {
     const exHtml = IQ_DATA.map((ex,i) => {
-      const optsHtml = ex.opts.map(o=>`<div class="opt2"><div class="circle"></div><span style="font-size:${px(22)}px">${o}</span></div>`).join('');
+      const optsHtml = ex.opts.map(o=>`<div class="opt2"><div class="circle"></div>${HadrionPictograms.activity(o,px(36))}</div>`).join('');
       const items = ex.items ? `<div style="font-size:${px(26)}px;letter-spacing:4px;margin:6px 0;padding:6px;background:white;border-radius:8px;border:1.5px solid #d0d8f0;">${ex.items}</div>` : '';
       return `<div class="ex">
         <div class="ex-q">${i+1}. ${ex.q}</div>
@@ -17859,10 +17851,10 @@ function printActSheet(activity) {
 
   } else if (activity === 'alphabet') {
     const alphaHtml = ALPHA.map(([l,e,w]) =>
-      `<div class="alpha-card"><div class="a-letter">${l}</div><div class="a-em">${e}</div><div class="a-word">${w}</div></div>`
+      `<div class="alpha-card"><div class="a-letter">${l}</div><div class="a-em">${HadrionPictograms.activity(e,px(40),w)}</div><div class="a-word">${w.startsWith(l)?w:l+" EN "+w}</div></div>`
     ).join('');
     html = `${base}
-      <h1>🔤 ABECEDARIO — LETRA + ANIMAL</h1>
+      <h1>🔤 ABECEDARIO — LETRA + PALABRA</h1>
       <div class="sub">Nombre: _________________________ Fecha: _______________</div>
       <div class="alpha-grid">${alphaHtml}</div>${footer}`;
 
@@ -17872,7 +17864,7 @@ function printActSheet(activity) {
       const wrongs = EQ_DATA.filter(e=>e.name!==em.name).sort(()=>Math.random()-.5).slice(0,3);
       const opts = [...wrongs, em].sort(()=>Math.random()-.5);
       const choicesHtml = opts.map(o =>
-        `<div class="scenario-choice"><div class="circle"></div><span style="font-size:${px(20)}px">${o.em}</span><span>${o.name}</span></div>`
+        `<div class="scenario-choice"><div class="circle"></div>${HadrionPictograms.visual(o,px(40))}<span>${o.name}</span></div>`
       ).join('');
       return `<div class="scenario-card">
         <div style="padding:10px 14px 6px;background:${em.bg};border-bottom:2px solid ${em.color}33;">
@@ -17895,7 +17887,7 @@ function printActSheet(activity) {
     const leftHtml = shuffled.map((e,i) =>
       `<div style="border:2px solid ${e.color}44;border-radius:10px;padding:10px;background:${e.bg};display:flex;align-items:center;gap:8px;margin-bottom:8px;">
         <span style="font-size:10px;font-weight:900;color:#888;">${i+1}.</span>
-        <span style="font-size:${px(34)}px;">${e.emoji}</span>
+        ${HadrionPictograms.visual(e,px(44))}
         <div style="flex:1;border-bottom:2px solid ${e.color}66;height:24px;"></div>
       </div>`
     ).join('');
@@ -17907,7 +17899,7 @@ function printActSheet(activity) {
     html = `${base}
       <h1>🎭 LIBRO DE EMOCIONES — ACTIVIDAD DE UNIÓN</h1>
       <div class="sub">Nombre: _________________________ Fecha: _______________</div>
-      <div style="font-size:11px;font-weight:700;color:#666;margin-bottom:12px;">Uní cada emoticón con su nombre. Trazá una línea o escribí el número. ✏️</div>
+      <div style="font-size:11px;font-weight:700;color:#666;margin-bottom:12px;">Uní cada pictograma con su nombre. Trazá una línea o escribí el número. ✏️</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
         <div>${leftHtml}</div>
         <div>${rightHtml}</div>
@@ -17918,7 +17910,7 @@ function printActSheet(activity) {
     const cards = EQ_DATA.map(em =>
       `<div class="emo-book-card" style="border-color:${em.color}66;">
         <div class="emo-book-top" style="background:${em.bg};">
-          <div style="font-size:${px(40)}px;">${em.em}</div>
+          ${HadrionPictograms.visual(em,px(52))}
           <div class="emo-name" style="color:${em.color};">${em.name}</div>
           <div class="emo-desc">${em.desc||''}</div>
         </div>
@@ -18603,7 +18595,7 @@ function _updateCompanionDisplay() {
     const em = c.querySelector('.chip-em')?.textContent || '';
     const img = c.querySelector('.chip-img');
     const lbl = c.querySelector('.chip-lbl')?.textContent || '';
-    const vis = img ? `<img src="${img.src}" style="width:38px;height:38px;object-fit:cover;border-radius:8px;">` : `<span style="font-size:38px;line-height:1;">${em}</span>`;
+    const vis = img ? `<img src="${img.src}" style="width:38px;height:38px;object-fit:contain;border-radius:8px;">` : `<span style="font-size:38px;line-height:1;">${em}</span>`;
     return `<div class="comp-em-chip"><div class="cec-em">${vis}</div><div class="cec-lbl">${lbl}</div></div>`;
   }).join('');
 }
@@ -20868,7 +20860,7 @@ function antPictoGuardar() {
 <div id="cam-modal-overlay" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.85);align-items:center;justify-content:center;flex-direction:column;gap:12px;">
   <div style="background:#1a1a2e;border-radius:20px;padding:20px;width:min(95vw,480px);max-height:90vh;overflow:hidden;">
     <div style="color:white;font-size:14px;font-weight:900;text-align:center;margin-bottom:12px;" id="cam-modal-title">📷 CÁMARA</div>
-    <video id="cam-preview" autoplay muted playsinline style="width:100%;border-radius:12px;background:#000;max-height:300px;object-fit:cover;"></video>
+    <video id="cam-preview" autoplay muted playsinline style="width:100%;border-radius:12px;background:#000;max-height:300px;object-fit:contain;"></video>
     <canvas id="cam-canvas" style="display:none;"></canvas>
     <div id="cam-recording-indicator" style="display:none;text-align:center;color:#ef4444;font-weight:900;font-size:13px;margin-top:8px;">🔴 GRABANDO...</div>
     <div id="cam-timer" style="display:none;text-align:center;color:#ffd166;font-weight:900;font-size:20px;margin:4px 0;">0s</div>

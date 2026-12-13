@@ -14,10 +14,10 @@
 <section class="phrase-panel" aria-label="Construcción de frases"><div class="label">MI FRASE</div><div class="phrase-row"><div class="phrase" id="phrase" aria-live="polite"></div><div class="controls"><button class="speak" id="speak">Hablar</button><button id="backspace">Borrar última</button><button id="clear">Limpiar</button></div></div><p id="status" aria-live="polite">Tocá los pictogramas para armar una frase.</p></section>
 <div class="workspace"><nav class="side" aria-label="Categorías"><div class="label">CATEGORÍAS</div><div id="filters" style="display:contents"></div><div class="side-note">Tus pictogramas originales de fieltro.<br>Esta vista de ejemplo no requiere clave.</div></nav><main><div class="main-top"><div><h1 id="heading">Comunicación cotidiana</h1><p class="hint" id="count"></p></div><input id="search" type="search" aria-label="Buscar pictograma" placeholder="Buscar palabra"></div><div class="grid" id="grid"></div></main></div>
 </div><footer>© Hadrion · Adriana Soba, Fonoaudióloga · Vista previa con imágenes originales de la colección</footer>
-<script src="felt-pictograms.js"></script>
+<script src="felt-pictograms.js?v=20261213"></script>
 <script>
 'use strict';
-const labels={inicio:'Inicio',todos:'Los 92 pictogramas',basicas:'Básicas',personas:'Yo y vos',acciones:'Acciones',comidas:'Comidas',sentimientos:'Sentimientos',rutinas:'Rutinas',saludos:'Saludos',preguntas:'Preguntas',necesidades:'Necesidades',jerga_uruguaya:'Jerga uruguaya'};
+const labels={inicio:'Inicio',todos:'Todos los pictogramas',...Object.fromEntries([...new Set(HadrionPictograms.catalog.map(p=>p.category))].map(c=>[c,HadrionPictograms.catalog.find(p=>p.category===c).categoryLabel]))};
 const initial=['yo','vos','quiero','necesito','si','no','agua','comer','bano','jugar','mas','ayuda','hola','gracias','porfavor','chau','contento','triste','enojado','miedo','dormir','espera','noquiero','abrazo'];
 const colors={basicas:['#a9c9ef','#f5f9ff'],personas:['#b8a4e9','#faf7ff'],acciones:['#a4d7bc','#f3fcf7'],rutinas:['#a4d7bc','#f3fcf7'],comidas:['#f2cc8f','#fffaf1'],sentimientos:['#edc395','#fff9f1'],saludos:['#aed5e1','#f4fbff'],necesidades:['#b6b9ec','#f8f8ff']};
 const byId=Object.fromEntries(HadrionPictograms.catalog.map(p=>[p.id,p]));let category='inicio',phrase=['yo','quiero','agua'];
